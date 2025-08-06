@@ -1,7 +1,8 @@
+import { FaDollarSign, FaPen, FaPlus, FaTrash } from "react-icons/fa";
+
 import { DataGrid } from "@mui/x-data-grid";
 import PropTypes from "prop-types";
 import styles from "./Tabela.module.css";
-import { FaTrash, FaPlus, FaPen, FaDollarSign } from "react-icons/fa";
 
 const Tabela = ({
   rows,
@@ -13,6 +14,7 @@ const Tabela = ({
   onDollarClick,
   showActions = true,
   className,
+  getRowId,
 }) => {
   return (
     <div className={className}>
@@ -49,6 +51,7 @@ const Tabela = ({
             : styles.rowGray
         }
         onRowClick={onRowClick}
+        getRowId={getRowId}
       />
     </div>
   );
@@ -57,6 +60,7 @@ const Tabela = ({
 Tabela.propTypes = {
   rows: PropTypes.array.isRequired,
   columns: PropTypes.array.isRequired,
+  getRowId: PropTypes.func,
 };
 
 export default Tabela;

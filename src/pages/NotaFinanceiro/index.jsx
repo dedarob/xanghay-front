@@ -17,55 +17,76 @@ import styles from "./NotaFinanceiro.module.css";
 
 export default function NotaFinanceiro() {
   const navigate = useNavigate();
+
   const columns = [
-    { field: "id", headerName: "ID Nota", width: 70 },
+    {
+      field: "id",
+      headerName: "ID Nota",
+      width: 70,
+      renderCell: (params) => <span>{params.value}</span>,
+    },
     {
       field: "idPagamento",
-      headerName: "ID Pagamento Ultimo Pagamento",
+      headerName: "ID Pagamento",
       width: 70,
+      renderCell: (params) =>
+        typeof params.value === "string" && params.value.includes("*") ? (
+          <span style={{ color: "#666", fontSize: "14px" }}>
+            {params.value}
+          </span>
+        ) : (
+          <span>{params.value}</span>
+        ),
     },
     {
       field: "dataEmissao",
       headerName: "Data de Emissão",
       width: 150,
-      renderCell: (params) => (
-        <span>{formatarDataBrasileira(params.value)}</span>
-      ),
+      renderCell: (params) => <span>{params.value}</span>,
     },
     { field: "nomeCliente", headerName: "Nome Cliente", width: 170 },
     {
       field: "valorTotal",
       headerName: "Valor Nota",
       width: 130,
-      renderCell: (params) => (
-        <DinheiroInput
-          className={styles.dinheiroFormatado}
-          value={params.value}
-          onValueChange={() => {}}
-          disabled={true}
-        />
-      ),
+      renderCell: (params) =>
+        params.value === "*" ? (
+          <span style={{ color: "#666", fontSize: "14px" }}>*</span>
+        ) : (
+          <DinheiroInput
+            className={styles.dinheiroFormatado}
+            value={params.value}
+            onValueChange={() => {}}
+            disabled={true}
+          />
+        ),
     },
     {
       field: "ultimoPagamentoData",
-      headerName: "Data Ultimo Pagamento",
+      headerName: "Data Pagamento",
       width: 150,
-      renderCell: (params) => (
-        <span>{formatarDataBrasileira(params.value)}</span>
-      ),
+      renderCell: (params) =>
+        params.value === "*" ? (
+          <span style={{ color: "#666", fontSize: "14px" }}>*</span>
+        ) : (
+          <span>{formatarDataBrasileira(params.value)}</span>
+        ),
     },
     {
       field: "valorPag",
-      headerName: "Valor Ultimo Pagamento",
+      headerName: "Valor Pagamento",
       width: 130,
-      renderCell: (params) => (
-        <DinheiroInput
-          className={styles.dinheiroFormatado}
-          value={params.value}
-          onValueChange={() => {}}
-          disabled={true}
-        />
-      ),
+      renderCell: (params) =>
+        params.value === "*" ? (
+          <span style={{ color: "#666", fontSize: "14px" }}>*</span>
+        ) : (
+          <DinheiroInput
+            className={styles.dinheiroFormatado}
+            value={params.value}
+            onValueChange={() => {}}
+            disabled={true}
+          />
+        ),
     },
     {
       field: "resto",
@@ -88,6 +109,9 @@ export default function NotaFinanceiro() {
         let cor = "";
 
         switch (params.value) {
+          case "CREDITO DISPONIVEL":
+            cor = "cornflowerblue";
+            break;
           case "PAGO":
             cor = "green";
             break;
@@ -142,6 +166,42 @@ export default function NotaFinanceiro() {
     fetchClientes();
   }, []);
 
+  function processarNotasComAgrupamento(data) {
+    const notasVistas = new Set();
+    const pagamentosVistos = new Set();
+
+    return data.map((item, index) => {
+      const idNota = item.idNota;
+      const idPagamento = item.idPagamento;
+      const isNotaRepetida = idNota !== null && notasVistas.has(idNota);
+      const isPagamentoRepetido =
+        idPagamento !== null &&
+        idPagamento !== undefined &&
+        pagamentosVistos.has(idPagamento);
+
+      if (idNota !== null) {
+        notasVistas.add(idNota);
+      }
+      if (idPagamento !== null && idPagamento !== undefined) {
+        pagamentosVistos.add(idPagamento);
+      }
+
+      return {
+        id: isNotaRepetida ? `* ${idNota}` : idNota || "CRÉDITO",
+        idPagamento: isPagamentoRepetido ? `* ${idPagamento}` : idPagamento,
+        dataEmissao: isNotaRepetida ? "*" : item.dataNota || "-",
+        nomeCliente: item.nomeCliente,
+        valorTotal: isNotaRepetida ? "*" : item.valorDebito || 0,
+        ultimoPagamentoData: isPagamentoRepetido ? "*" : item.dataPagamento,
+        valorPag: isPagamentoRepetido ? "*" : item.valorPagoOriginal,
+        situacao: item.situacao,
+        resto: item.valorRestanteDebito || 0,
+        originalIdNota: idNota,
+        originalIdPagamento: idPagamento,
+      };
+    });
+  }
+
   useEffect(() => {
     if (!clienteSelecionado) return;
 
@@ -152,28 +212,8 @@ export default function NotaFinanceiro() {
             clienteSelecionado.value
           }`
         );
-        const data = res.data;
-        const mapNotas = new Map();
 
-        data.forEach((item) => {
-          const atual = mapNotas.get(item.idNota);
-          if (!atual || item.valorRestanteDebito < atual.valorRestanteDebito) {
-            mapNotas.set(item.idNota, item);
-          }
-        });
-
-        const payload = Array.from(mapNotas.values()).map((item) => ({
-          id: item.idNota,
-          idPagamento: item.idPagamento,
-          dataEmissao: item.dataNota,
-          nomeCliente: item.nomeCliente,
-          valorTotal: item.valorDebito,
-          ultimoPagamentoData: item.dataPagamento,
-          valorPag: item.valorPago,
-          situacao: item.situacao,
-          resto: item.valorRestanteDebito,
-        }));
-
+        const payload = processarNotasComAgrupamento(res.data);
         setNotasSortadas(payload);
       } catch (err) {
         console.log(err);
@@ -183,7 +223,59 @@ export default function NotaFinanceiro() {
     fetchNotas();
   }, [clienteSelecionado]);
 
-  // utilitário para sanitizar nome
+  function processarDadosPDF(data) {
+    const notasVistas = new Set();
+    const pagamentosVistos = new Set();
+
+    return data.map((item) => {
+      const idNota = item.idNota;
+      const idPagamento = item.idPagamento;
+      const isNotaRepetida = idNota !== null && notasVistas.has(idNota);
+      const isPagamentoRepetido =
+        idPagamento !== null &&
+        idPagamento !== undefined &&
+        pagamentosVistos.has(idPagamento);
+
+      if (idNota !== null) {
+        notasVistas.add(idNota);
+      }
+      if (idPagamento !== null && idPagamento !== undefined) {
+        pagamentosVistos.add(idPagamento);
+      }
+
+      return [
+        isNotaRepetida ? `* ${idNota}` : idNota || "CREDITO",
+        isPagamentoRepetido ? `* ${idPagamento}` : idPagamento,
+        isNotaRepetida
+          ? "*"
+          : item.dataNota
+          ? item.dataNota.split("-").reverse().join("/")
+          : "-",
+        isNotaRepetida
+          ? "*"
+          : item.valorDebito
+          ? `R$ ${Number(item.valorDebito).toLocaleString("pt-BR", {
+              minimumFractionDigits: 2,
+            })}`
+          : "-",
+        isPagamentoRepetido
+          ? "*"
+          : item.dataPagamento
+          ? item.dataPagamento.split("-").reverse().join("/")
+          : "-",
+        isPagamentoRepetido
+          ? "*"
+          : `R$ ${Number(item.valorPagoOriginal || 0).toLocaleString("pt-BR", {
+              minimumFractionDigits: 2,
+            })}`,
+        `R$ ${Number(item.valorRestanteDebito || 0).toLocaleString("pt-BR", {
+          minimumFractionDigits: 2,
+        })}`,
+        item.situacao,
+      ];
+    });
+  }
+
   function sanitizeNomeCliente(nome) {
     const semAcento = nome.normalize("NFD").replace(/\p{Diacritic}/gu, "");
     return semAcento
@@ -193,7 +285,6 @@ export default function NotaFinanceiro() {
       .toUpperCase();
   }
 
-  // converte imagem para dataURL segura
   async function getImageDataUrl(src) {
     return new Promise((resolve, reject) => {
       const img = new Image();
@@ -218,20 +309,17 @@ export default function NotaFinanceiro() {
         reject(new Error("Falha ao carregar a imagem: " + e));
     });
   }
+
   function formatarTelefoneGenerico(telefone) {
     if (!telefone) return "";
-
     const nums = telefone.replace(/\D/g, "");
-
     const match = nums.match(/^(\d{2})(\d)(\d{4})(\d{4})$/);
-
     if (match) {
       return `(${match[1]}) ${match[2]}-${match[3]}-${match[4]}`;
     }
-
     return telefone;
   }
-  // Função para gerar relatório PDF abrangente
+
   async function handleGerarRelatorioPDF() {
     try {
       if (!clienteSelecionado) {
@@ -239,13 +327,17 @@ export default function NotaFinanceiro() {
         return;
       }
 
-      // busca dados completos do cliente
+      const res = await axios.get(
+        `${import.meta.env.VITE_BACKEND_KEY}/pagamentos/sortado/${
+          clienteSelecionado.value
+        }`
+      );
+
       const clienteRes = await axios.get(
         `${import.meta.env.VITE_BACKEND_KEY}/cliente/pelo-id/${
           clienteSelecionado.value
         }`
       );
-      // busca crédito/débito (ajustado para incluir barra)
       const saldoClienteRes = await axios.get(
         `${import.meta.env.VITE_BACKEND_KEY}/pagamentos/pegar-credito/${
           clienteSelecionado.value
@@ -253,20 +345,17 @@ export default function NotaFinanceiro() {
       );
       const dadosDoCliente = clienteRes.data;
 
-      // garante que o saldo seja número
       let saldoClienteValue = saldoClienteRes.data;
       if (typeof saldoClienteValue === "string") {
         saldoClienteValue = Number(saldoClienteValue.replace(",", "."));
       }
 
-      // obtém imagem do cabeçalho
       const imagemDataUrl = await getImageDataUrl(cabecalho);
 
       const doc = new jsPDF();
       const pageWidth = doc.internal.pageSize.getWidth();
       let y = 10;
 
-      // cabeçalho com imagem
       const imgProps = doc.getImageProperties(imagemDataUrl);
       const maxImgWidth = pageWidth - 20;
       const ratio = imgProps.width / imgProps.height;
@@ -275,13 +364,11 @@ export default function NotaFinanceiro() {
       doc.addImage(imagemDataUrl, "PNG", 10, y, imgWidth, imgHeight);
       y += imgHeight + 6;
 
-      // Título centralizado
       doc.setFontSize(16);
       doc.setFont(undefined, "bold");
       doc.text("Relatório Financeiro", pageWidth / 2, y, { align: "center" });
       y += 10;
 
-      // Dados do cliente
       doc.setFontSize(11);
       doc.setFont(undefined, "normal");
       doc.text(`Cliente: ${dadosDoCliente.nomeCliente}`, 10, y);
@@ -298,29 +385,20 @@ export default function NotaFinanceiro() {
 
       y += 30;
 
-      // Montar tabela de notas
       const headers = [
-        ["ID", "Emissão", "Valor", "Últ. Pag.", "Pago", "Restante", "Situação"],
+        [
+          "ID Nota",
+          "ID Pag",
+          "Emissão",
+          "Valor",
+          "Data Pag.",
+          "Pago",
+          "Restante",
+          "Situação",
+        ],
       ];
-      const data = notasSortadas.map((nota) => [
-        nota.id,
-        nota.dataEmissao
-          ? nota.dataEmissao.split("-").reverse().join("/")
-          : "-",
-        `R$ ${Number(nota.valorTotal).toLocaleString("pt-BR", {
-          minimumFractionDigits: 2,
-        })}`,
-        nota.ultimoPagamentoData
-          ? nota.ultimoPagamentoData.split("-").reverse().join("/")
-          : "-",
-        `R$ ${Number(nota.valorPag).toLocaleString("pt-BR", {
-          minimumFractionDigits: 2,
-        })}`,
-        `R$ ${Number(nota.resto).toLocaleString("pt-BR", {
-          minimumFractionDigits: 2,
-        })}`,
-        nota.situacao,
-      ]);
+
+      const data = processarDadosPDF(res.data);
 
       autoTable(doc, {
         head: headers,
@@ -340,7 +418,7 @@ export default function NotaFinanceiro() {
           valign: "middle",
         },
         didParseCell: function (dataCell) {
-          if (dataCell.column.index === 6) {
+          if (dataCell.column.index === 7) {
             const situacao = dataCell.cell.text[0];
             if (situacao === "PAGO")
               dataCell.cell.styles.textColor = [0, 128, 0];
@@ -348,15 +426,35 @@ export default function NotaFinanceiro() {
               dataCell.cell.styles.textColor = [0, 0, 255];
             else if (situacao === "EM ABERTO")
               dataCell.cell.styles.textColor = [255, 0, 0];
+            else if (situacao === "CREDITO DISPONIVEL")
+              dataCell.cell.styles.textColor = [100, 149, 237];
+          }
+
+          if (
+            (dataCell.column.index === 0 ||
+              dataCell.column.index === 2 ||
+              dataCell.column.index === 3) &&
+            dataCell.cell.text[0] &&
+            dataCell.cell.text[0].includes("*")
+          ) {
+            dataCell.cell.styles.textColor = [102, 102, 102];
+          }
+
+          if (
+            (dataCell.column.index === 1 ||
+              dataCell.column.index === 4 ||
+              dataCell.column.index === 5) &&
+            dataCell.cell.text[0] &&
+            dataCell.cell.text[0].includes("*")
+          ) {
+            dataCell.cell.styles.textColor = [102, 102, 102];
           }
         },
         margin: { left: 10, right: 10 },
       });
 
-      // pega onde a tabela terminou (autotable anexa em doc.lastAutoTable)
       const yAfterTable = doc.lastAutoTable?.finalY || y;
 
-      // Crédito ou débito formatado
       const isCredito = saldoClienteValue > 0;
       const label = isCredito ? "Crédito" : "Débito";
       const valorFormatado = `R$ ${Number(
@@ -366,7 +464,6 @@ export default function NotaFinanceiro() {
       })}`;
       const creditText = `${label}: ${valorFormatado}`;
 
-      // define cor e peso
       if (isCredito) {
         doc.setTextColor(0, 128, 0);
       } else {
@@ -374,15 +471,12 @@ export default function NotaFinanceiro() {
       }
       doc.setFont(undefined, "bold");
 
-      // alinhar à direita com margem (10) abaixo da tabela
       const textWidth = doc.getTextWidth(creditText);
       doc.text(creditText, pageWidth - 10 - textWidth, yAfterTable + 8);
 
-      // resetar estilo
       doc.setTextColor(0, 0, 0);
       doc.setFont(undefined, "normal");
 
-      // montar nome do arquivo: NOMECLIENTE-ID-RELATORIO.pdf
       const nomeSanitizado = sanitizeNomeCliente(
         dadosDoCliente.nomeCliente || "SEM-NOME"
       );
@@ -435,16 +529,24 @@ export default function NotaFinanceiro() {
             columns={columns}
             rows={notasSortadas}
             onRowClick={(params) => {
-              console.log("ID da nota:", params.row.id);
+              console.log(
+                "ID da nota:",
+                params.row.originalIdNota || params.row.id
+              );
               console.log("nome cliente:", clienteSelecionado?.label);
               navigate("/historico-pag", {
                 state: {
-                  idNota: params.row.id,
+                  idNota: params.row.originalIdNota || params.row.id,
                   idCliente: clienteSelecionado?.value,
                   nomeCliente: clienteSelecionado?.label,
                 },
               });
             }}
+            getRowId={(row) =>
+              `${row.originalIdNota || row.id}-${
+                row.originalIdPagamento || row.idPagamento
+              }`
+            }
           />
         </Container>
       </div>

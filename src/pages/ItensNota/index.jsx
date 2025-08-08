@@ -106,7 +106,7 @@ function ItensNota() {
   };
   const onSubmit = (data) => {
     console.log("submit", data);
-    //axios do put vai aqui qnd criar, n esquece de usar o usestate do row no address
+
     axios
       .put(
         `${import.meta.env.VITE_BACKEND_KEY}/notas/modificar-item/${
@@ -167,12 +167,12 @@ function ItensNota() {
       .catch((error) => console.log(error.message));
   };
   function puxarDadosDoClienteParaPdf() {}
-  // Função para gerar PDF dos itens da nota
+
   async function getImageDataUrl(src) {
     return new Promise((resolve, reject) => {
       const img = new Image();
       img.src = src;
-      img.crossOrigin = "anonymous"; // importante para evitar tainting se for carregado de outro domínio
+      img.crossOrigin = "anonymous";
       img.onload = () => {
         const canvas = document.createElement("canvas");
         canvas.width = img.width;
@@ -182,7 +182,7 @@ function ItensNota() {
           return reject(new Error("Não foi possível obter contexto do canvas"));
         ctx.drawImage(img, 0, 0);
         try {
-          const dataUrl = canvas.toDataURL("image/png"); // força PNG
+          const dataUrl = canvas.toDataURL("image/png");
           resolve(dataUrl);
         } catch (e) {
           reject(e);
@@ -207,9 +207,8 @@ function ItensNota() {
     });
   }
   function sanitizeNomeCliente(nome) {
-    // remove acentos
     const semAcento = nome.normalize("NFD").replace(/\p{Diacritic}/gu, "");
-    // mantém apenas letras, números e hífens, troca espaços por hífen
+
     return semAcento
       .trim()
       .replace(/\s+/g, "-")
@@ -218,7 +217,6 @@ function ItensNota() {
   }
   async function handleGerarPDF() {
     try {
-      // Busca cliente e imagem em paralelo
       const [clienteRes, imagemDataUrl] = await Promise.all([
         axios.get(
           `${import.meta.env.VITE_BACKEND_KEY}/cliente/pelo-id/${idCliente}`
@@ -232,21 +230,18 @@ function ItensNota() {
       const pageWidth = doc.internal.pageSize.getWidth();
       let y = 10;
 
-      // Desenha cabeçalho com imagem (mantém proporção)
       const imgProps = doc.getImageProperties(imagemDataUrl);
-      const maxImgWidth = pageWidth - 20; // margem 10 de cada lado
+      const maxImgWidth = pageWidth - 20;
       const ratio = imgProps.width / imgProps.height;
       const imgWidth = Math.min(maxImgWidth, imgProps.width);
       const imgHeight = imgWidth / ratio;
       doc.addImage(imagemDataUrl, "PNG", 10, y, imgWidth, imgHeight);
       y += imgHeight + 6;
 
-      // Título
       doc.setFontSize(16);
       doc.setFont(undefined, "bold");
       y += 8;
 
-      // Dados do cliente
       doc.setFontSize(11);
       doc.setFont(undefined, "normal");
       doc.text(`Cliente: ${dadosDoCliente.nomeCliente}`, 10, y);
@@ -255,13 +250,11 @@ function ItensNota() {
       doc.text(`Telefone: ${dadosDoCliente.telefoneCliente}`, 10, y + 18);
       y += 24;
 
-      // ID da Nota
       doc.setFont(undefined, "bold");
       doc.text(`Nota ID: ${idNota}`, 10, y);
       y += 8;
       doc.setFont(undefined, "normal");
 
-      // Montar dados para a tabela
       const headers = [["Qtd", "Descrição", "Unitário", "Total"]];
       const data = itens.map((item) => [
         item.quantidade,
@@ -303,7 +296,6 @@ function ItensNota() {
         },
       });
 
-      // Total Geral (colocado abaixo da tabela)
       doc.setFont(undefined, "bold");
       const totalText = `Total Geral: R$ ${Number(totalNota).toLocaleString(
         "pt-BR",
@@ -311,11 +303,10 @@ function ItensNota() {
           minimumFractionDigits: 2,
         }
       )}`;
-      // calcula largura do texto pra alinhar à direita com margem
+
       const textWidth = doc.getTextWidth(totalText);
       doc.text(totalText, pageWidth - 10 - textWidth, y);
 
-      // Salva
       const nomeSanitizado = sanitizeNomeCliente(
         dadosDoCliente.nomeCliente || "SEM-NOME"
       );

@@ -109,7 +109,7 @@ export default function NotaFinanceiro() {
         let cor = "";
 
         switch (params.value) {
-          case "CREDITO DISPONIVEL":
+          case "CREDITO":
             cor = "cornflowerblue";
             break;
           case "PAGO":
@@ -190,12 +190,12 @@ export default function NotaFinanceiro() {
         id: isNotaRepetida ? `* ${idNota}` : idNota || "CRÉDITO",
         idPagamento: isPagamentoRepetido ? `* ${idPagamento}` : idPagamento,
         dataEmissao: isNotaRepetida ? "*" : item.dataNota || "-",
-        nomeCliente: item.nomeCliente,
+        nomeCliente: clienteSelecionado?.label || "",
         valorTotal: isNotaRepetida ? "*" : item.valorDebito || 0,
         ultimoPagamentoData: isPagamentoRepetido ? "*" : item.dataPagamento,
-        valorPag: isPagamentoRepetido ? "*" : item.valorPagoOriginal,
+        valorPag: isPagamentoRepetido ? "*" : item.valorPago,
         situacao: item.situacao,
-        resto: item.valorRestanteDebito || 0,
+        resto: item.valorRestante || 0,
         originalIdNota: idNota,
         originalIdPagamento: idPagamento,
       };
@@ -265,10 +265,10 @@ export default function NotaFinanceiro() {
           : "-",
         isPagamentoRepetido
           ? "*"
-          : `R$ ${Number(item.valorPagoOriginal || 0).toLocaleString("pt-BR", {
+          : `R$ ${Number(item.valorPago || 0).toLocaleString("pt-BR", {
               minimumFractionDigits: 2,
             })}`,
-        `R$ ${Number(item.valorRestanteDebito || 0).toLocaleString("pt-BR", {
+        `R$ ${Number(item.valorRestante || 0).toLocaleString("pt-BR", {
           minimumFractionDigits: 2,
         })}`,
         item.situacao,
@@ -426,7 +426,7 @@ export default function NotaFinanceiro() {
               dataCell.cell.styles.textColor = [0, 0, 255];
             else if (situacao === "EM ABERTO")
               dataCell.cell.styles.textColor = [255, 0, 0];
-            else if (situacao === "CREDITO DISPONIVEL")
+            else if (situacao === "CREDITO")
               dataCell.cell.styles.textColor = [100, 149, 237];
           }
 

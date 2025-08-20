@@ -11,148 +11,82 @@ import Tabela from "../../components/Tabela";
 import autoTable from "jspdf-autotable";
 import axios from "axios";
 import cabecalho from "../../assets/cabecalho.png";
-import { formatarDataBrasileira } from "../../components/formatarDataBrasileira";
 import jsPDF from "jspdf";
 import styles from "./NotaFinanceiro.module.css";
 
 export default function NotaFinanceiro() {
   const navigate = useNavigate();
 
-  const columns = [
+  const [clienteSelecionado, setClienteSelecionado] = useState(null);
+  const [clientes, setClientes] = useState([]);
+  const [pagamentosSortados, setPagamentosSortados] = useState([]);
+  const [debitosSortados, setDebitosSortados] = useState([]);
+  const [creditoAtual, setCreditoAtual] = useState(0);
+
+  // Colunas tabela pagamentos
+  const columnsPagamentos = [
+    { field: "id", headerName: "ID Pagamento", width: 100 },
+    { field: "nomeCliente", headerName: "Cliente", width: 150 },
     {
-      field: "id",
-      headerName: "ID Nota",
-      width: 70,
-      renderCell: (params) => <span>{params.value}</span>,
-    },
-    {
-      field: "idPagamento",
-      headerName: "ID Pagamento",
-      width: 70,
-      renderCell: (params) =>
-        typeof params.value === "string" && params.value.includes("*") ? (
-          <span style={{ color: "#666", fontSize: "14px" }}>
-            {params.value}
-          </span>
-        ) : (
-          <span>{params.value}</span>
-        ),
-    },
-    {
-      field: "dataEmissao",
-      headerName: "Data de Emissão",
-      width: 150,
-      renderCell: (params) => <span>{params.value}</span>,
-    },
-    { field: "nomeCliente", headerName: "Nome Cliente", width: 170 },
-    {
-      field: "valorTotal",
-      headerName: "Valor Nota",
-      width: 130,
-      renderCell: (params) =>
-        params.value === "*" ? (
-          <span style={{ color: "#666", fontSize: "14px" }}>*</span>
-        ) : (
-          <DinheiroInput
-            className={styles.dinheiroFormatado}
-            value={params.value}
-            onValueChange={() => {}}
-            disabled={true}
-          />
-        ),
-    },
-    {
-      field: "ultimoPagamentoData",
+      field: "dataPagamento",
       headerName: "Data Pagamento",
       width: 150,
-      renderCell: (params) =>
-        params.value === "*" ? (
-          <span style={{ color: "#666", fontSize: "14px" }}>*</span>
-        ) : (
-          <span>{formatarDataBrasileira(params.value)}</span>
-        ),
+      renderCell: (params) => (
+        <span>
+          {params.value ? params.value.split("-").reverse().join("/") : "-"}
+        </span>
+      ),
     },
     {
-      field: "valorPag",
-      headerName: "Valor Pagamento",
-      width: 130,
-      renderCell: (params) =>
-        params.value === "*" ? (
-          <span style={{ color: "#666", fontSize: "14px" }}>*</span>
-        ) : (
-          <DinheiroInput
-            className={styles.dinheiroFormatado}
-            value={params.value}
-            onValueChange={() => {}}
-            disabled={true}
-          />
-        ),
-    },
-    {
-      field: "resto",
-      headerName: "Valor Restante",
+      field: "valorPago",
+      headerName: "Valor Pago",
       width: 130,
       renderCell: (params) => (
         <DinheiroInput
           className={styles.dinheiroFormatado}
           value={params.value}
-          onValueChange={() => {}}
           disabled={true}
+          onValueChange={() => {}}
         />
       ),
     },
-    {
-      field: "situacao",
-      headerName: "Situação Nota",
-      width: 200,
-      renderCell: (params) => {
-        let cor = "";
-
-        switch (params.value) {
-          case "CREDITO":
-            cor = "cornflowerblue";
-            break;
-          case "PAGO":
-            cor = "green";
-            break;
-          case "PARCIALMENTE PAGO":
-            cor = "blue";
-            break;
-          case "EM ABERTO":
-          default:
-            cor = "red";
-            break;
-        }
-
-        return (
-          <span
-            style={{
-              color: cor,
-              fontWeight: "bold",
-              padding: "0 4px",
-              borderRadius: "2px",
-              display: "inline",
-            }}
-          >
-            {params.value}
-          </span>
-        );
-      },
-    },
   ];
 
-  const [clienteSelecionado, setClienteSelecionado] = useState(null);
-  const [clientes, setClientes] = useState([]);
-  const [notasSortadas, setNotasSortadas] = useState([]);
+  // Colunas tabela débitos
+  const columnsDebitos = [
+    { field: "id", headerName: "ID Nota", width: 100 },
+    { field: "nomeCliente", headerName: "Cliente", width: 150 },
+    {
+      field: "dataEmissao",
+      headerName: "Data Emissão",
+      width: 150,
+      renderCell: (params) => (
+        <span>
+          {params.value ? params.value.split("-").reverse().join("/") : "-"}
+        </span>
+      ),
+    },
+    {
+      field: "valorTotal",
+      headerName: "Valor Total",
+      width: 130,
+      renderCell: (params) => (
+        <DinheiroInput
+          className={styles.dinheiroFormatado}
+          value={params.value}
+          disabled={true}
+          onValueChange={() => {}}
+        />
+      ),
+    },
+  ];
 
   useEffect(() => {
     const fetchClientes = async () => {
       try {
         const res = await axios.get(
           import.meta.env.VITE_BACKEND_KEY + "/cliente",
-          {
-            params: { returnTypes: "idAndNome" },
-          }
+          { params: { returnTypes: "idAndNome" } }
         );
         const mapped = res.data.map((c) => ({
           value: c.id,
@@ -160,130 +94,44 @@ export default function NotaFinanceiro() {
         }));
         setClientes(mapped);
       } catch (err) {
-        console.log(err);
+        console.error(err);
       }
     };
     fetchClientes();
   }, []);
 
-  function processarNotasComAgrupamento(data) {
-    const notasVistas = new Set();
-    const pagamentosVistos = new Set();
-
-    return data.map((item, index) => {
-      const idNota = item.idNota;
-      const idPagamento = item.idPagamento;
-      const isNotaRepetida = idNota !== null && notasVistas.has(idNota);
-      const isPagamentoRepetido =
-        idPagamento !== null &&
-        idPagamento !== undefined &&
-        pagamentosVistos.has(idPagamento);
-
-      if (idNota !== null) {
-        notasVistas.add(idNota);
-      }
-      if (idPagamento !== null && idPagamento !== undefined) {
-        pagamentosVistos.add(idPagamento);
-      }
-
-      return {
-        id: isNotaRepetida ? `* ${idNota}` : idNota || "CRÉDITO",
-        idPagamento: isPagamentoRepetido ? `* ${idPagamento}` : idPagamento,
-        dataEmissao: isNotaRepetida ? "*" : item.dataNota || "-",
-        nomeCliente: clienteSelecionado?.label || "",
-        valorTotal: isNotaRepetida ? "*" : item.valorDebito || 0,
-        ultimoPagamentoData: isPagamentoRepetido ? "*" : item.dataPagamento,
-        valorPag: isPagamentoRepetido ? "*" : item.valorPago,
-        situacao: item.situacao,
-        resto: item.valorRestante || 0,
-        originalIdNota: idNota,
-        originalIdPagamento: idPagamento,
-      };
-    });
-  }
-
   useEffect(() => {
     if (!clienteSelecionado) return;
 
-    const fetchNotas = async () => {
+    const fetchDados = async () => {
       try {
-        const res = await axios.get(
-          `${import.meta.env.VITE_BACKEND_KEY}/pagamentos/sortado/${
-            clienteSelecionado.value
-          }`
-        );
-
-        const payload = processarNotasComAgrupamento(res.data);
-        setNotasSortadas(payload);
+        const [pagRes, debRes, creditoRes] = await Promise.all([
+          axios.get(
+            `${import.meta.env.VITE_BACKEND_KEY}/pagamentos/pagamento-sortado/${
+              clienteSelecionado.value
+            }`
+          ),
+          axios.get(
+            `${import.meta.env.VITE_BACKEND_KEY}/pagamentos/debito-sortado/${
+              clienteSelecionado.value
+            }`
+          ),
+          axios.get(
+            `${import.meta.env.VITE_BACKEND_KEY}/pagamentos/pegar-credito/${
+              clienteSelecionado.value
+            }`
+          ),
+        ]);
+        setPagamentosSortados(pagRes.data);
+        setDebitosSortados(debRes.data);
+        setCreditoAtual(creditoRes.data);
       } catch (err) {
-        console.log(err);
+        console.error(err);
       }
     };
 
-    fetchNotas();
+    fetchDados();
   }, [clienteSelecionado]);
-
-  function processarDadosPDF(data) {
-    const notasVistas = new Set();
-    const pagamentosVistos = new Set();
-
-    return data.map((item) => {
-      const idNota = item.idNota;
-      const idPagamento = item.idPagamento;
-      const isNotaRepetida = idNota !== null && notasVistas.has(idNota);
-      const isPagamentoRepetido =
-        idPagamento !== null &&
-        idPagamento !== undefined &&
-        pagamentosVistos.has(idPagamento);
-
-      if (idNota !== null) {
-        notasVistas.add(idNota);
-      }
-      if (idPagamento !== null && idPagamento !== undefined) {
-        pagamentosVistos.add(idPagamento);
-      }
-
-      return [
-        isNotaRepetida ? `* ${idNota}` : idNota || "CREDITO",
-        isPagamentoRepetido ? `* ${idPagamento}` : idPagamento,
-        isNotaRepetida
-          ? "*"
-          : item.dataNota
-          ? item.dataNota.split("-").reverse().join("/")
-          : "-",
-        isNotaRepetida
-          ? "*"
-          : item.valorDebito
-          ? `R$ ${Number(item.valorDebito).toLocaleString("pt-BR", {
-              minimumFractionDigits: 2,
-            })}`
-          : "-",
-        isPagamentoRepetido
-          ? "*"
-          : item.dataPagamento
-          ? item.dataPagamento.split("-").reverse().join("/")
-          : "-",
-        isPagamentoRepetido
-          ? "*"
-          : `R$ ${Number(item.valorPago || 0).toLocaleString("pt-BR", {
-              minimumFractionDigits: 2,
-            })}`,
-        `R$ ${Number(item.valorRestante || 0).toLocaleString("pt-BR", {
-          minimumFractionDigits: 2,
-        })}`,
-        item.situacao,
-      ];
-    });
-  }
-
-  function sanitizeNomeCliente(nome) {
-    const semAcento = nome.normalize("NFD").replace(/\p{Diacritic}/gu, "");
-    return semAcento
-      .trim()
-      .replace(/\s+/g, "-")
-      .replace(/[^A-Za-z0-9\-]/g, "")
-      .toUpperCase();
-  }
 
   async function getImageDataUrl(src) {
     return new Promise((resolve, reject) => {
@@ -310,16 +158,6 @@ export default function NotaFinanceiro() {
     });
   }
 
-  function formatarTelefoneGenerico(telefone) {
-    if (!telefone) return "";
-    const nums = telefone.replace(/\D/g, "");
-    const match = nums.match(/^(\d{2})(\d)(\d{4})(\d{4})$/);
-    if (match) {
-      return `(${match[1]}) ${match[2]}-${match[3]}-${match[4]}`;
-    }
-    return telefone;
-  }
-
   async function handleGerarRelatorioPDF() {
     try {
       if (!clienteSelecionado) {
@@ -327,167 +165,136 @@ export default function NotaFinanceiro() {
         return;
       }
 
-      const res = await axios.get(
-        `${import.meta.env.VITE_BACKEND_KEY}/pagamentos/sortado/${
-          clienteSelecionado.value
-        }`
-      );
+      const [pagRes, debRes, clienteRes, creditoRes] = await Promise.all([
+        axios.get(
+          `${import.meta.env.VITE_BACKEND_KEY}/pagamentos/pagamento-sortado/${
+            clienteSelecionado.value
+          }`
+        ),
+        axios.get(
+          `${import.meta.env.VITE_BACKEND_KEY}/pagamentos/debito-sortado/${
+            clienteSelecionado.value
+          }`
+        ),
+        axios.get(
+          `${import.meta.env.VITE_BACKEND_KEY}/cliente/pelo-id/${
+            clienteSelecionado.value
+          }`
+        ),
+        axios.get(
+          `${import.meta.env.VITE_BACKEND_KEY}/pagamentos/pegar-credito/${
+            clienteSelecionado.value
+          }`
+        ),
+      ]);
 
-      const clienteRes = await axios.get(
-        `${import.meta.env.VITE_BACKEND_KEY}/cliente/pelo-id/${
-          clienteSelecionado.value
-        }`
-      );
-      const saldoClienteRes = await axios.get(
-        `${import.meta.env.VITE_BACKEND_KEY}/pagamentos/pegar-credito/${
-          clienteSelecionado.value
-        }`
-      );
       const dadosDoCliente = clienteRes.data;
-
-      let saldoClienteValue = saldoClienteRes.data;
-      if (typeof saldoClienteValue === "string") {
-        saldoClienteValue = Number(saldoClienteValue.replace(",", "."));
-      }
+      const credito = creditoRes.data;
 
       const imagemDataUrl = await getImageDataUrl(cabecalho);
-
-      const doc = new jsPDF();
+      const doc = new jsPDF({ orientation: "landscape" });
       const pageWidth = doc.internal.pageSize.getWidth();
       let y = 10;
 
+      // Cabeçalho estendido
       const imgProps = doc.getImageProperties(imagemDataUrl);
-      const maxImgWidth = pageWidth - 20;
       const ratio = imgProps.width / imgProps.height;
-      const imgWidth = Math.min(maxImgWidth, imgProps.width);
-      const imgHeight = imgWidth / ratio;
+      const imgHeight = 30; // altura máxima da imagem
+      const imgWidth = imgHeight * ratio; // largura proporcional
       doc.addImage(imagemDataUrl, "PNG", 10, y, imgWidth, imgHeight);
       y += imgHeight + 6;
 
-      doc.setFontSize(16);
-      doc.setFont(undefined, "bold");
+      doc.setFontSize(16).setFont(undefined, "bold");
       doc.text("Relatório Financeiro", pageWidth / 2, y, { align: "center" });
       y += 10;
 
-      doc.setFontSize(11);
-      doc.setFont(undefined, "normal");
+      doc.setFontSize(11).setFont(undefined, "normal");
       doc.text(`Cliente: ${dadosDoCliente.nomeCliente}`, 10, y);
-      doc.text(`Cidade: ${dadosDoCliente.cidadeCliente}`, 10, y + 6);
-      doc.text(`Endereço: ${dadosDoCliente.enderecoCliente}`, 10, y + 12);
-      if (dadosDoCliente.telefoneCliente) {
-        const telefoneFormatado = formatarTelefoneGenerico(
-          dadosDoCliente.telefoneCliente
-        );
-        doc.text(`Telefone: ${telefoneFormatado}`, 10, y + 18);
-      }
       const dataEmissao = new Date().toLocaleDateString("pt-BR");
-      doc.text(`Data de emissão: ${dataEmissao}`, 10, y + 24);
+      doc.text(`Data de emissão: ${dataEmissao}`, 10, y + 8);
+      y += 20;
 
-      y += 30;
-
-      const headers = [
-        [
-          "ID Nota",
-          "ID Pag",
-          "Emissão",
-          "Valor",
-          "Data Pag.",
-          "Pago",
-          "Restante",
-          "Situação",
-        ],
-      ];
-
-      const data = processarDadosPDF(res.data);
-
+      // Tabela Pagamentos
+      doc.setFont(undefined, "bold");
+      doc.text("Tabela de Pagamentos", 10, y);
+      doc.setFont(undefined, "normal");
       autoTable(doc, {
-        head: headers,
-        body: data,
-        startY: y,
+        startY: y + 5,
+        head: [["ID", "Cliente", "Data Pagamento", "Valor Pago"]],
+        body: pagRes.data.map((p) => [
+          p.id,
+          p.nomeCliente,
+          p.dataPagamento.split("-").reverse().join("/"),
+          `R$ ${Number(p.valorPago).toLocaleString("pt-BR", {
+            minimumFractionDigits: 2,
+          })}`,
+        ]),
         styles: {
-          fontSize: 10,
+          fontSize: 9,
           lineWidth: 0.2,
           lineColor: [0, 0, 0],
         },
         headStyles: {
           fillColor: [255, 255, 255],
           textColor: [0, 0, 0],
-          lineWidth: 0.5,
           lineColor: [0, 0, 0],
-          halign: "left",
-          valign: "middle",
+          lineWidth: 0.5,
         },
-        didParseCell: function (dataCell) {
-          if (dataCell.column.index === 7) {
-            const situacao = dataCell.cell.text[0];
-            if (situacao === "PAGO")
-              dataCell.cell.styles.textColor = [0, 128, 0];
-            else if (situacao === "PARCIALMENTE PAGO")
-              dataCell.cell.styles.textColor = [0, 0, 255];
-            else if (situacao === "EM ABERTO")
-              dataCell.cell.styles.textColor = [255, 0, 0];
-            else if (situacao === "CREDITO")
-              dataCell.cell.styles.textColor = [100, 149, 237];
-          }
-
-          if (
-            (dataCell.column.index === 0 ||
-              dataCell.column.index === 2 ||
-              dataCell.column.index === 3) &&
-            dataCell.cell.text[0] &&
-            dataCell.cell.text[0].includes("*")
-          ) {
-            dataCell.cell.styles.textColor = [102, 102, 102];
-          }
-
-          if (
-            (dataCell.column.index === 1 ||
-              dataCell.column.index === 4 ||
-              dataCell.column.index === 5) &&
-            dataCell.cell.text[0] &&
-            dataCell.cell.text[0].includes("*")
-          ) {
-            dataCell.cell.styles.textColor = [102, 102, 102];
-          }
-        },
-        margin: { left: 10, right: 10 },
+        margin: { left: 10 },
+        tableWidth: 130,
+        theme: "grid",
       });
+      const yPagamentos = doc.lastAutoTable.finalY;
 
-      const yAfterTable = doc.lastAutoTable?.finalY || y;
-
-      const isCredito = saldoClienteValue > 0;
-      const label = isCredito ? "Crédito" : "Débito";
-      const valorFormatado = `R$ ${Number(
-        Math.abs(saldoClienteValue)
-      ).toLocaleString("pt-BR", {
-        minimumFractionDigits: 2,
-      })}`;
-      const creditText = `${label}: ${valorFormatado}`;
-
-      if (isCredito) {
-        doc.setTextColor(0, 128, 0);
-      } else {
-        doc.setTextColor(255, 0, 0);
-      }
+      // Tabela Débitos
       doc.setFont(undefined, "bold");
-
-      const textWidth = doc.getTextWidth(creditText);
-      doc.text(creditText, pageWidth - 10 - textWidth, yAfterTable + 8);
-
-      doc.setTextColor(0, 0, 0);
+      doc.text("Tabela Débitos", 150, y);
       doc.setFont(undefined, "normal");
+      autoTable(doc, {
+        startY: y + 5,
+        head: [["ID Nota", "Cliente", "Data Emissão", "Valor Total"]],
+        body: debRes.data.map((d) => [
+          d.id,
+          d.nomeCliente,
+          d.dataEmissao.split("-").reverse().join("/"),
+          `R$ ${Number(d.valorTotal).toLocaleString("pt-BR", {
+            minimumFractionDigits: 2,
+          })}`,
+        ]),
+        styles: {
+          fontSize: 9,
+          lineWidth: 0.2,
+          lineColor: [0, 0, 0],
+        },
+        headStyles: {
+          fillColor: [255, 255, 255],
+          textColor: [0, 0, 0],
+          lineColor: [0, 0, 0],
+          lineWidth: 0.5,
+        },
+        margin: { left: 150 },
+        tableWidth: 130,
+        theme: "grid",
+      });
+      const yDebitos = doc.lastAutoTable.finalY;
+      // Crédito/Débito
+      let creditoLabel = "Quitado";
+      if (credito > 0)
+        creditoLabel = `Crédito: R$ ${credito.toLocaleString("pt-BR", {
+          minimumFractionDigits: 2,
+        })}`;
+      else if (credito < 0)
+        creditoLabel = `Débito: R$ ${Math.abs(credito).toLocaleString("pt-BR", {
+          minimumFractionDigits: 2,
+        })}`;
+      const posFinal = Math.max(yPagamentos, yDebitos);
+      doc.setFont(undefined, "bold");
+      doc.text(creditoLabel, 10, posFinal + 20);
 
-      const nomeSanitizado = sanitizeNomeCliente(
-        dadosDoCliente.nomeCliente || "SEM-NOME"
-      );
-      const fileName = `${nomeSanitizado}-RELATORIO.pdf`;
-
-      doc.save(fileName);
+      doc.save(`${dadosDoCliente.nomeCliente}-RELATORIO.pdf`);
     } catch (err) {
-      console.error("Erro gerando PDF financeiro:", err);
-      alert(
-        "Falha ao gerar o relatório financeiro. Veja o console para mais detalhes."
-      );
+      console.error("Erro gerando PDF:", err);
+      alert("Erro ao gerar relatório.");
     }
   }
 
@@ -495,7 +302,6 @@ export default function NotaFinanceiro() {
     <>
       <Header />
       <BotaoVoltar />
-
       <div className={styles.bordaVerde}>
         <Container>
           <Link to={"/notas"}>Clique para voltar a visualização de notas</Link>
@@ -508,6 +314,21 @@ export default function NotaFinanceiro() {
             value={clienteSelecionado}
             placeholder="Clique para pesquisar o cliente"
           />
+
+          {clienteSelecionado && (
+            <div style={{ marginTop: 10, fontWeight: "bold" }}>
+              {creditoAtual === 0
+                ? "Quitado"
+                : creditoAtual > 0
+                ? `Crédito: R$ ${creditoAtual.toLocaleString("pt-BR", {
+                    minimumFractionDigits: 2,
+                  })}`
+                : `Débito: R$ ${Math.abs(creditoAtual).toLocaleString("pt-BR", {
+                    minimumFractionDigits: 2,
+                  })}`}
+            </div>
+          )}
+
           <button
             onClick={handleGerarRelatorioPDF}
             style={{
@@ -524,30 +345,28 @@ export default function NotaFinanceiro() {
           >
             <PiFilePdf />
           </button>
-          <Tabela
-            className={styles.tabelaFinanceiro}
-            columns={columns}
-            rows={notasSortadas}
-            onRowClick={(params) => {
-              console.log(
-                "ID da nota:",
-                params.row.originalIdNota || params.row.id
-              );
-              console.log("nome cliente:", clienteSelecionado?.label);
-              navigate("/historico-pag", {
-                state: {
-                  idNota: params.row.originalIdNota || params.row.id,
-                  idCliente: clienteSelecionado?.value,
-                  nomeCliente: clienteSelecionado?.label,
-                },
-              });
-            }}
-            getRowId={(row) =>
-              `${row.originalIdNota || row.id}-${
-                row.originalIdPagamento || row.idPagamento
-              }`
-            }
-          />
+
+          {/* Duas tabelas lado a lado */}
+          <div className={styles.divTabelas}>
+            <div style={{ flex: 1 }}>
+              <h2 style={{ color: "Green" }}>Tabela Pagamentos</h2>
+              <Tabela
+                className={styles.tabelaFinanceiro}
+                columns={columnsPagamentos}
+                rows={pagamentosSortados}
+                getRowId={(row) => row.id}
+              />
+            </div>
+            <div style={{ flex: 1 }}>
+              <h2 style={{ color: "red" }}>Tabela Débitos</h2>
+              <Tabela
+                className={styles.tabelaFinanceiro}
+                columns={columnsDebitos}
+                rows={debitosSortados}
+                getRowId={(row) => row.id}
+              />
+            </div>
+          </div>
         </Container>
       </div>
     </>

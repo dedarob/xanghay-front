@@ -1,16 +1,18 @@
-import styles from "./CriarNota.module.css";
-import Header from "../../components/Header";
+import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
-import FormDinamico from "../../components/FormDinamico";
-import { PiFilePdf } from "react-icons/pi";
-import { useState, useEffect } from "react";
+
+import { BotaoVoltar } from "../../components/Container";
+import Container from "../../components/Container";
 import { Controller } from "react-hook-form";
 import DinheiroInput from "../../components/DinheiroInput";
-import Container from "../../components/Container";
+import FormDinamico from "../../components/FormDinamico";
+import Header from "../../components/Header";
+import { IoIosSave } from "react-icons/io";
+import { PiFilePdf } from "react-icons/pi";
 import SelectBox from "../../components/SelectBox";
 import axios from "axios";
+import styles from "./CriarNota.module.css";
 import { useNavigate } from "react-router-dom";
-import { BotaoVoltar } from "../../components/Container";
 
 function CriarNota() {
   const apiPath = "/cliente";
@@ -69,7 +71,7 @@ function CriarNota() {
       .then((response) => {
         console.log("backend request resultado", response.data);
         alert("Registro realizado com sucesso!");
-        navigate("/ver-boleto");
+        navigate("/");
 
         console.log(payload);
       })
@@ -160,7 +162,7 @@ function CriarNota() {
               )}
             />
             <button type="submit" className={styles.botaoGerarNota}>
-              <PiFilePdf />
+              <IoIosSave />
             </button>
           </div>
         </form>

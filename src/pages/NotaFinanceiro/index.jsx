@@ -177,7 +177,7 @@ export default function NotaFinanceiro() {
           }`
         ),
         axios.get(
-          `${import.meta.env.VITE_BACKEND_KEY}/cliente/pelo-id/${
+          `${import.meta.env.VITE_BACKEND_KEY}/cliente/cliente-solo/${
             clienteSelecionado.value
           }`
         ),
@@ -279,14 +279,17 @@ export default function NotaFinanceiro() {
       const yDebitos = doc.lastAutoTable.finalY;
       // Crédito/Débito
       let creditoLabel = "Quitado";
-      if (credito > 0)
+      if (credito > 0) {
+        doc.setTextColor(0, 128, 0);
         creditoLabel = `Crédito: R$ ${credito.toLocaleString("pt-BR", {
           minimumFractionDigits: 2,
         })}`;
-      else if (credito < 0)
+      } else if (credito < 0) {
+        doc.setTextColor(255, 0, 0);
         creditoLabel = `Débito: R$ ${Math.abs(credito).toLocaleString("pt-BR", {
           minimumFractionDigits: 2,
         })}`;
+      }
       const posFinal = Math.max(yPagamentos, yDebitos);
       doc.setFont(undefined, "bold");
       doc.text(creditoLabel, 10, posFinal + 20);

@@ -219,7 +219,9 @@ function ItensNota() {
     try {
       const [clienteRes, imagemDataUrl] = await Promise.all([
         axios.get(
-          `${import.meta.env.VITE_BACKEND_KEY}/cliente/pelo-id/${idCliente}`
+          `${
+            import.meta.env.VITE_BACKEND_KEY
+          }/cliente/pelo-id/${idCliente}/data/${idNota}`
         ),
         getImageDataUrl(cabecalho),
       ]);
@@ -245,10 +247,18 @@ function ItensNota() {
       doc.setFontSize(11);
       doc.setFont(undefined, "normal");
       doc.text(`Cliente: ${dadosDoCliente.nomeCliente}`, 10, y);
-      doc.text(`Cidade: ${dadosDoCliente.cidadeCliente}`, 10, y + 6);
-      doc.text(`Endereço: ${dadosDoCliente.enderecoCliente}`, 10, y + 12);
-      doc.text(`Telefone: ${dadosDoCliente.telefoneCliente}`, 10, y + 18);
-      y += 24;
+      y += 6;
+      doc.text(`Cidade: ${dadosDoCliente.cidadeCliente}`, 10, y);
+      y += 6;
+      doc.text(`Endereço: ${dadosDoCliente.enderecoCliente}`, 10, y);
+      y += 6;
+      doc.text(`Telefone: ${dadosDoCliente.telefoneCliente}`, 10, y);
+      y += 6;
+      const dataFormatada = new Date(
+        dadosDoCliente.dataDaNota
+      ).toLocaleDateString("pt-BR", { timeZone: "UTC" });
+      doc.text(`Data da Nota: ${dataFormatada}`, 10, y);
+      y += 6;
 
       doc.setFont(undefined, "bold");
       doc.text(`Nota ID: ${idNota}`, 10, y);

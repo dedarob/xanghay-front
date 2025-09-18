@@ -98,13 +98,15 @@ function Notas() {
       <BotaoVoltar />
       <Container>
         <h2>Notas por Cliente</h2>
-        <SelectBox
-          options={clientes}
-          isSearchable={true}
-          onChange={setClienteSelecionado}
-          value={clienteSelecionado}
-          placeholder="Clique para pesquisar o cliente"
-        />
+        <div className={styles.areaDadosCliente}>
+          <SelectBox
+            options={clientes}
+            isSearchable={true}
+            onChange={setClienteSelecionado}
+            value={clienteSelecionado}
+            placeholder="Clique para pesquisar o cliente"
+          />
+        </div>
         <div className={styles.viewVerClientes}>
           <Tabela
             columns={columns}

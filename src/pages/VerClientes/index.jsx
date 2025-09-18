@@ -1,15 +1,16 @@
-import styles from "./VerClientes.module.css";
-import Header from "../../components/Header";
-import Tabela from "../../components/Tabela";
-import Container from "../../components/Container";
-import { useState, useEffect } from "react";
-import axios from "axios";
-import TelefoneInput from "../../components/TelefoneInput";
-import { useNavigate } from "react-router-dom";
-import Modal from "../../components/Modal";
-import { useForm } from "react-hook-form";
-import ConfirmDeleteModal from "../../components/ConfirmDeleteModal";
+import { useEffect, useState } from "react";
+
 import { BotaoVoltar } from "../../components/Container";
+import ConfirmDeleteModal from "../../components/ConfirmDeleteModal";
+import Container from "../../components/Container";
+import Header from "../../components/Header";
+import Modal from "../../components/Modal";
+import Tabela from "../../components/Tabela";
+import TelefoneInput from "../../components/TelefoneInput";
+import axios from "axios";
+import styles from "./VerClientes.module.css";
+import { useForm } from "react-hook-form";
+import { useNavigate } from "react-router-dom";
 
 function VerClientes() {
   const navigate = useNavigate();
@@ -126,7 +127,7 @@ function VerClientes() {
               onSubmit={handleSubmit(onSubmit)}
             >
               {Object.entries(formValues).map(([key, value]) => {
-                if (key === "id") return null;
+                if (key === "id" || key === "pagamentos") return null;
 
                 return (
                   <div key={key} className={styles.modalInputGroup}>

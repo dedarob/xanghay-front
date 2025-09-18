@@ -3,7 +3,11 @@
   display: flex;
   flex-direction: column;
 }
-
+.areaDadosCliente {
+  display: flex;
+  flex-direction: column;
+  width: 90%;
+}
 .dinheiroFormatado {
   all: unset;
   box-sizing: border-box;

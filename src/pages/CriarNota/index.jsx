@@ -1,9 +1,13 @@
+import "react-datepicker/dist/react-datepicker.css";
+
+import { registerLocale, setDefaultLocale } from "react-datepicker";
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
 import { BotaoVoltar } from "../../components/Container";
 import Container from "../../components/Container";
 import { Controller } from "react-hook-form";
+import DatePicker from "react-datepicker";
 import DinheiroInput from "../../components/DinheiroInput";
 import FormDinamico from "../../components/FormDinamico";
 import Header from "../../components/Header";
@@ -11,6 +15,7 @@ import { IoIosSave } from "react-icons/io";
 import { PiFilePdf } from "react-icons/pi";
 import SelectBox from "../../components/SelectBox";
 import axios from "axios";
+import ptBR from "date-fns/locale/pt-BR";
 import styles from "./CriarNota.module.css";
 import { useNavigate } from "react-router-dom";
 
@@ -57,7 +62,7 @@ function CriarNota() {
     const payload = {
       notaSimples: {
         clienteId: data.cliente.value,
-        dataEmissao: new Date().toISOString().split("T")[0],
+        dataEmissao: data.dataEmissao.toISOString().split("T")[0],
       },
       itens: data.arrayNota.map((item) => ({
         descricao: item.produto,
@@ -97,7 +102,8 @@ function CriarNota() {
       setValue("totalGeral", totalGeral, { shouldDirty: true });
     }
   }, [arrayNotaAtt, setValue, moneySum]);
-
+  const [startDate, setStartDate] = useState(new Date());
+  registerLocale("pt-BR", ptBR);
   return (
     <>
       <Header />
@@ -131,6 +137,21 @@ function CriarNota() {
               )}
             />
           </div>
+          <label htmlFor="">Selecione a data</label>
+          <Controller
+            control={control}
+            name="dataEmissao"
+            defaultValue={new Date()}
+            render={({ field }) => (
+              <DatePicker
+                selected={field.value}
+                onChange={(date) => field.onChange(date)}
+                locale="pt-BR"
+                dateFormat="dd/MM/yyyy"
+              />
+            )}
+          />
+          ;
           <div>
             <table className={styles.tabela_criar_nota}>
               <thead className={styles.thead_criar_nota}>

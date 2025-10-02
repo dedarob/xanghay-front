@@ -1,5 +1,5 @@
 export function formatarDataBrasileira(dataString) {
   if (!dataString) return "";
-  const data = new Date(dataString);
-  return data.toLocaleDateString("pt-BR");
+  const [ano, mes, dia] = dataString.split("-");
+  return `${dia}/${mes}/${ano}`;
 }

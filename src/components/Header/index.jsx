@@ -1,9 +1,10 @@
+import { FaAddressBook } from "react-icons/fa";
+import { FaMoneyBillTrendUp } from "react-icons/fa6";
+import { FaPeopleGroup } from "react-icons/fa6";
 import { Link } from "react-router-dom";
 import { MdManageAccounts } from "react-icons/md";
 import styles from "./Header.module.css";
-import { FaPeopleGroup } from "react-icons/fa6";
-import { FaMoneyBillTrendUp } from "react-icons/fa6";
-import { FaAddressBook } from "react-icons/fa";
+
 function Header() {
   return (
     <header className={styles.header}>
@@ -33,6 +34,7 @@ function Header() {
         </div>
       </div>
       <nav className={styles.navLinks}>
+        <Link to="/ver-vendas">Vendas</Link>
         <Link to="/ver-boleto">Ver Boletos</Link>
         <Link to="/add-boleto">Adicionar Boleto</Link>
 

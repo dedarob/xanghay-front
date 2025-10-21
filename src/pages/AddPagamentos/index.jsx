@@ -1,17 +1,23 @@
+import "react-datepicker/dist/react-datepicker.css";
+
+import { registerLocale, setDefaultLocale } from "react-datepicker";
+
+import { BotaoVoltar } from "../../components/Container";
 import Container from "../../components/Container";
 import { Controller } from "react-hook-form";
+import DatePicker from "react-datepicker";
 import DinheiroInput from "../../components/DinheiroInput";
 import { FaInfo } from "react-icons/fa";
 import Header from "../../components/Header";
 import { IoIosSave } from "react-icons/io";
 import SelectBox from "../../components/SelectBox";
 import axios from "axios";
+import ptBR from "date-fns/locale/pt-BR";
 import styles from "./AddPagamentos.module.css";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
-import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { BotaoVoltar } from "../../components/Container";
+import { useState } from "react";
 
 export default function AddPagamentos() {
   const navigate = useNavigate();
@@ -36,7 +42,7 @@ export default function AddPagamentos() {
     }
 
     const payload = {
-      dataPagamento: new Date().toISOString().split("T")[0],
+      dataPagamento: data.dataPagamento.toISOString().split("T")[0],
       valorPago,
       clienteId: data.cliente?.value,
       metodoPag: data.metodoDePagamentoSelect?.value.toUpperCase(),
@@ -122,6 +128,20 @@ export default function AddPagamentos() {
               <FaInfo />
               Pagamento será aplicado as notas em aberto mais antigas do cliente
             </label>
+            <label htmlFor="">Selecione a data de pagamento</label>
+            <Controller
+              control={control}
+              name="dataPagamento"
+              defaultValue={new Date()}
+              render={({ field }) => (
+                <DatePicker
+                  selected={field.value}
+                  onChange={(date) => field.onChange(date)}
+                  locale="pt-BR"
+                  dateFormat="dd/MM/yyyy"
+                />
+              )}
+            />
             <label htmlFor="">Selecione o método de pagamento</label>
             <Controller
               control={control}

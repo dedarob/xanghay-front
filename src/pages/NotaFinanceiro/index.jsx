@@ -215,6 +215,7 @@ export default function NotaFinanceiro() {
       y += 20;
 
       // Tabela Pagamentos
+      doc.setTextColor(0, 128, 0);
       doc.setFont(undefined, "bold");
       doc.text("Tabela de Pagamentos", 10, y);
       doc.setFont(undefined, "normal");
@@ -247,6 +248,7 @@ export default function NotaFinanceiro() {
       const yPagamentos = doc.lastAutoTable.finalY;
 
       // Tabela Débitos
+      doc.setTextColor(255, 0, 0);
       doc.setFont(undefined, "bold");
       doc.text("Tabela Débitos", 150, y);
       doc.setFont(undefined, "normal");

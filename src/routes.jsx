@@ -12,6 +12,7 @@ import Notas from "./pages/Notas";
 import RegistroCliente from "./pages/RegistroCliente";
 import VerBoletos from "./pages/VerBoletos";
 import VerClientes from "./pages/VerClientes";
+import VisualizarVendas from "./pages/VisualizarVendas";
 
 function AppRoutes() {
   return (
@@ -28,6 +29,7 @@ function AppRoutes() {
       <Route path="/add-boleto" element={<AddBoletos />} />
       <Route path="/ver-boleto" element={<VerBoletos />} />
       <Route path="/editar-boleto/:idBoleto" element={<EditarBoletos />} />
+      <Route path="/ver-vendas" element={<VisualizarVendas />} />
     </Routes>
   );
 }

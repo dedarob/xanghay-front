@@ -1,24 +1,44 @@
+import { useEffect, useState } from "react";
+
 import { FaAddressBook } from "react-icons/fa";
 import { FaMoneyBillTrendUp } from "react-icons/fa6";
 import { FaPeopleGroup } from "react-icons/fa6";
 import { Link } from "react-router-dom";
 import { MdManageAccounts } from "react-icons/md";
+import axios from "axios";
 import styles from "./Header.module.css";
 
 function Header() {
+  const [valorReceber, setValorReceber] = useState(0);
+  const apiPath = "/notas/pegar-recebimento-total";
+  const pegarValor = () => {
+    axios
+      .get(import.meta.env.VITE_BACKEND_KEY + apiPath)
+      .then((response) => setValorReceber(response.data))
+      .catch((error) => console.log(error.message));
+  };
+  useEffect(() => {
+    pegarValor();
+  }, []);
   return (
     <header className={styles.header}>
       <div className={styles.logotipo}>
         <Link to="/">
           <MdManageAccounts /> Xanghay
         </Link>
+        <div className={styles.valorAPagar}>
+          {" "}
+          Valor a Receber R${valorReceber.toLocaleString("pt-BR")}
+        </div>
         <div className={styles.parteIcones}>
           <div className={styles.iconWrapper}>
             <Link to="/registro-cliente" className={styles.iconLink}>
               <FaAddressBook />
             </Link>
+
             <span className={styles.tooltip}>Registrar novo cliente</span>
           </div>
+
           <div className={styles.iconWrapper}>
             <Link to="/add-pag" className={styles.iconLink}>
               <FaMoneyBillTrendUp />

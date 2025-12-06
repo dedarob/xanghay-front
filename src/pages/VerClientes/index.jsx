@@ -108,11 +108,12 @@ function VerClientes() {
             onAddClick={() => navigate("/registro-cliente")}
             onEditClick={() => setEstadoModal(true)}
             onDeleteClick={() => {
-              if (formValues.nomeCliente) {
+              alert("Resolva o erro de parse que deixa nota orfã - Roberto");
+              /*if (formValues.nomeCliente) {
                 abrirModalDelete();
               } else {
                 alert("Selecione um cliente");
-              }
+              }*/
             }}
             onRowClick={handleRowClick}
             getRowClassName={(params) =>

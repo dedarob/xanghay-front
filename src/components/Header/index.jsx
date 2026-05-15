@@ -1,0 +1,68 @@
+import { useEffect, useState } from "react";
+
+import { FaAddressBook } from "react-icons/fa";
+import { FaMoneyBillTrendUp } from "react-icons/fa6";
+import { FaPeopleGroup } from "react-icons/fa6";
+import { Link } from "react-router-dom";
+import { MdManageAccounts } from "react-icons/md";
+import axios from "axios";
+import styles from "./Header.module.css";
+
+function Header() {
+  const [valorReceber, setValorReceber] = useState(0);
+  const apiPath = "/notas/pegar-recebimento-total";
+  const pegarValor = () => {
+    axios
+      .get(import.meta.env.VITE_BACKEND_KEY + apiPath)
+      .then((response) => setValorReceber(response.data))
+      .catch((error) => console.log(error.message));
+  };
+  useEffect(() => {
+    pegarValor();
+  }, []);
+  return (
+    <header className={styles.header}>
+      <div className={styles.logotipo}>
+        <Link to="/">
+          <MdManageAccounts /> Xanghay
+        </Link>
+        <div className={styles.valorAPagar}>
+          {" "}
+          Valor a Receber R${valorReceber.toLocaleString("pt-BR")}
+        </div>
+        <div className={styles.parteIcones}>
+          <div className={styles.iconWrapper}>
+            <Link to="/registro-cliente" className={styles.iconLink}>
+              <FaAddressBook />
+            </Link>
+
+            <span className={styles.tooltip}>Registrar novo cliente</span>
+          </div>
+
+          <div className={styles.iconWrapper}>
+            <Link to="/add-pag" className={styles.iconLink}>
+              <FaMoneyBillTrendUp />
+            </Link>
+            <span className={styles.tooltip}>Adicionar pagamento de nota</span>
+          </div>
+          <div className={styles.iconWrapper}>
+            <Link to="/ver-clientes" className={styles.iconLink}>
+              <FaPeopleGroup />
+            </Link>
+            <span className={styles.tooltip}>Ver lista de clientes</span>
+          </div>
+        </div>
+      </div>
+      <nav className={styles.navLinks}>
+        <Link to="/ver-vendas">Vendas</Link>
+        <Link to="/ver-boleto">Ver Boletos</Link>
+        <Link to="/add-boleto">Adicionar Boleto</Link>
+
+        <Link to="/notas">Ver Notas</Link>
+        <Link to="/criar-nota">Criar Nota</Link>
+      </nav>
+    </header>
+  );
+}
+
+export default Header;

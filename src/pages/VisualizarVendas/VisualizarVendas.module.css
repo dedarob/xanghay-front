@@ -1,0 +1,157 @@
+.viewVerVendas {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Dinheiro que fica DENTRO da tabela — não mexer no visual dele aqui.
+   Mantive a classe para compatibilidade com o componente já existente. */
+.dinheiroFormatado {
+  all: unset;
+  box-sizing: border-box;
+  font-weight: bold;
+}
+
+/* Modal deletar */
+.deleteModal {
+  display: flex;
+  flex-direction: column;
+  width: 70%;
+  height: 100%;
+}
+
+.areaTabelaModal {
+  width: 100%;
+  height: 70%;
+}
+
+/* ==========================
+   Novas regras: estilizar o seletor (periodo) e apenas o dinheiro AO LADO dele (total)
+   Não tocar no .dinheiroFormatado (dinheiro dentro da tabela).
+   ========================== */
+
+/* Container do filtro (select + total) */
+.filtroContainer {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  margin: 0.75rem 0 1.25rem;
+  flex-wrap: wrap; /* fica responsivo em telas pequenas */
+}
+
+/* Label do seletor */
+.filtroContainer label {
+  font-size: 0.95rem;
+  color: #333;
+  margin-right: 0.25rem;
+  user-select: none;
+}
+
+/* Seletor de período */
+.seletorPeriodo {
+  -webkit-appearance: none;
+  appearance: none;
+  outline: none;
+  border: 1px solid #d0d7de;
+  background-color: #ffffff;
+  padding: 0.45rem 0.9rem;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  color: #222;
+  min-width: 170px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03);
+  cursor: pointer;
+}
+
+/* Pequeno indicador visual no canto direito (seta) */
+.seletorPeriodo {
+  background-image: linear-gradient(45deg, transparent 50%, #666 50%),
+    linear-gradient(135deg, #666 50%, transparent 50%);
+  background-position: calc(100% - 12px) calc(1em + 2px),
+    calc(100% - 7px) calc(1em + 2px);
+  background-size: 6px 6px;
+  background-repeat: no-repeat;
+  padding-right: 2.2rem;
+}
+
+/* Foco mais explícito */
+.seletorPeriodo:focus {
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+  border-color: #3b82f6;
+}
+
+/* Container do total (dinheiro ao lado do seletor) */
+.totalContainer {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Rótulo "Total:" */
+.totalLabel {
+  font-weight: 600;
+  color: #1f2937;
+  font-size: 0.95rem;
+}
+
+/* Estilo apenas para o Dinheiro ao lado do seletor.
+   Esta classe é aplicada no componente como className={styles.totalValor} */
+.totalValor {
+  /* Contorna e estiliza o input/elemento do DinheiroInput */
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 140px;
+  padding: 0.45rem 0.65rem;
+  border-radius: 8px;
+  border: 1px solid #d1d5db;
+  background-color: #f8fafc;
+  font-weight: 700;
+  color: #0f172a;
+  text-align: right;
+  box-sizing: border-box;
+  font-size: 0.98rem;
+  /* Garante que se o DinheiroInput renderizar um input interno, ele herde o layout */
+}
+
+/* Se o DinheiroInput aplica disabled ao elemento, mantém legibilidade */
+.totalValor[disabled],
+.totalValor:disabled {
+  opacity: 1;
+  color: #0f172a;
+  background-color: #f8fafc;
+  cursor: default;
+}
+
+/* Se o DinheiroInput renderizar um input interno, torne-o transparente e sem borda para herdar a aparência do wrapper */
+.totalValor input {
+  border: none;
+  background: transparent;
+  outline: none;
+  text-align: right;
+  font-weight: 700;
+  color: inherit;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+  font-size: inherit;
+}
+
+/* Responsividade: empilha em telas pequenas */
+@media (max-width: 600px) {
+  .filtroContainer {
+    gap: 0.5rem;
+  }
+
+  .totalContainer {
+    margin-left: 0;
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .totalValor {
+    min-width: 120px;
+  }
+}

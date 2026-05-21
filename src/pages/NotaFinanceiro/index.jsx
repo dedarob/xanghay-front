@@ -25,12 +25,12 @@ export default function NotaFinanceiro() {
 
   // Colunas tabela pagamentos
   const columnsPagamentos = [
-    { field: "id", headerName: "ID Pagamento", width: 100 },
-    { field: "nomeCliente", headerName: "Cliente", width: 150 },
+    { field: "id", headerName: "ID Pagamento", width: 90 },
+    { field: "nomeCliente", headerName: "Cliente", width: 140 },
     {
       field: "dataPagamento",
       headerName: "Data Pagamento",
-      width: 150,
+      width: 140,
       renderCell: (params) => (
         <span>
           {params.value ? params.value.split("-").reverse().join("/") : "-"}
@@ -50,6 +50,7 @@ export default function NotaFinanceiro() {
         />
       ),
     },
+    { field: "metodoPagamento", headerName: "Metodo Pagamento", width: 100 },
   ];
 
   // Colunas tabela débitos
@@ -86,7 +87,7 @@ export default function NotaFinanceiro() {
       try {
         const res = await axios.get(
           import.meta.env.VITE_BACKEND_KEY + "/cliente",
-          { params: { returnTypes: "idAndNome" } }
+          { params: { returnTypes: "idAndNome" } },
         );
         const mapped = res.data.map((c) => ({
           value: c.id,
@@ -109,17 +110,17 @@ export default function NotaFinanceiro() {
           axios.get(
             `${import.meta.env.VITE_BACKEND_KEY}/pagamentos/pagamento-sortado/${
               clienteSelecionado.value
-            }`
+            }`,
           ),
           axios.get(
             `${import.meta.env.VITE_BACKEND_KEY}/pagamentos/debito-sortado/${
               clienteSelecionado.value
-            }`
+            }`,
           ),
           axios.get(
             `${import.meta.env.VITE_BACKEND_KEY}/pagamentos/pegar-credito/${
               clienteSelecionado.value
-            }`
+            }`,
           ),
         ]);
         setPagamentosSortados(pagRes.data);
@@ -169,22 +170,22 @@ export default function NotaFinanceiro() {
         axios.get(
           `${import.meta.env.VITE_BACKEND_KEY}/pagamentos/pagamento-sortado/${
             clienteSelecionado.value
-          }`
+          }`,
         ),
         axios.get(
           `${import.meta.env.VITE_BACKEND_KEY}/pagamentos/debito-sortado/${
             clienteSelecionado.value
-          }`
+          }`,
         ),
         axios.get(
           `${import.meta.env.VITE_BACKEND_KEY}/cliente/cliente-solo/${
             clienteSelecionado.value
-          }`
+          }`,
         ),
         axios.get(
           `${import.meta.env.VITE_BACKEND_KEY}/pagamentos/pegar-credito/${
             clienteSelecionado.value
-          }`
+          }`,
         ),
       ]);
 
@@ -221,7 +222,7 @@ export default function NotaFinanceiro() {
       doc.setFont(undefined, "normal");
       autoTable(doc, {
         startY: y + 5,
-        head: [["ID", "Cliente", "Data Pagamento", "Valor Pago"]],
+        head: [["ID", "Cliente", "Data Pagamento", "Valor Pago", "MetPag"]],
         body: pagRes.data.map((p) => [
           p.id,
           p.nomeCliente,
@@ -229,6 +230,7 @@ export default function NotaFinanceiro() {
           `R$ ${Number(p.valorPago).toLocaleString("pt-BR", {
             minimumFractionDigits: 2,
           })}`,
+          p.metodoPagamento,
         ]),
         styles: {
           fontSize: 9,
@@ -325,12 +327,15 @@ export default function NotaFinanceiro() {
               {creditoAtual === 0
                 ? "Quitado"
                 : creditoAtual > 0
-                ? `Crédito: R$ ${creditoAtual.toLocaleString("pt-BR", {
-                    minimumFractionDigits: 2,
-                  })}`
-                : `Débito: R$ ${Math.abs(creditoAtual).toLocaleString("pt-BR", {
-                    minimumFractionDigits: 2,
-                  })}`}
+                  ? `Crédito: R$ ${creditoAtual.toLocaleString("pt-BR", {
+                      minimumFractionDigits: 2,
+                    })}`
+                  : `Débito: R$ ${Math.abs(creditoAtual).toLocaleString(
+                      "pt-BR",
+                      {
+                        minimumFractionDigits: 2,
+                      },
+                    )}`}
             </div>
           )}
 

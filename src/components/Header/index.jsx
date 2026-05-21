@@ -1,41 +1,50 @@
-import { useEffect, useState } from "react";
-
 import { FaAddressBook } from "react-icons/fa";
 import { FaMoneyBillTrendUp } from "react-icons/fa6";
 import { FaPeopleGroup } from "react-icons/fa6";
 import { Link } from "react-router-dom";
 import { MdManageAccounts } from "react-icons/md";
+import { SiCashapp } from "react-icons/si";
 import axios from "axios";
 import styles from "./Header.module.css";
+import { useState } from "react";
 
 function Header() {
   const [valorReceber, setValorReceber] = useState(0);
+
   const apiPath = "/notas/pegar-recebimento-total";
-  const pegarValor = () => {
-    axios
-      .get(import.meta.env.VITE_BACKEND_KEY + apiPath)
-      .then((response) => setValorReceber(response.data))
-      .catch((error) => console.log(error.message));
+
+  const pegarValor = async () => {
+    try {
+      const response = await axios.get(
+        import.meta.env.VITE_BACKEND_KEY + apiPath,
+      );
+
+      const valor = response.data;
+
+      setValorReceber(valor);
+
+      alert(`Valor a receber: R$ ${valor.toLocaleString("pt-BR")}`);
+    } catch (error) {
+      console.log(error.message);
+      alert("Erro ao buscar valor a receber");
+    }
   };
-  useEffect(() => {
-    pegarValor();
-  }, []);
+
   return (
     <header className={styles.header}>
       <div className={styles.logotipo}>
         <Link to="/">
           <MdManageAccounts /> Xanghay
         </Link>
-        <div className={styles.valorAPagar}>
-          {" "}
-          Valor a Receber R${valorReceber.toLocaleString("pt-BR")}
-        </div>
+        <button onClick={pegarValor} className={styles.iconLink}>
+          <SiCashapp />
+        </button>
+
         <div className={styles.parteIcones}>
           <div className={styles.iconWrapper}>
             <Link to="/registro-cliente" className={styles.iconLink}>
               <FaAddressBook />
             </Link>
-
             <span className={styles.tooltip}>Registrar novo cliente</span>
           </div>
 
@@ -45,6 +54,7 @@ function Header() {
             </Link>
             <span className={styles.tooltip}>Adicionar pagamento de nota</span>
           </div>
+
           <div className={styles.iconWrapper}>
             <Link to="/ver-clientes" className={styles.iconLink}>
               <FaPeopleGroup />
@@ -53,11 +63,11 @@ function Header() {
           </div>
         </div>
       </div>
+
       <nav className={styles.navLinks}>
         <Link to="/ver-vendas">Vendas</Link>
         <Link to="/ver-boleto">Ver Boletos</Link>
         <Link to="/add-boleto">Adicionar Boleto</Link>
-
         <Link to="/notas">Ver Notas</Link>
         <Link to="/criar-nota">Criar Nota</Link>
       </nav>

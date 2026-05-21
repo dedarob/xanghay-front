@@ -8,9 +8,12 @@
   justify-content: space-between;
   padding: 0 2rem;
 }
+
 .valorAPagar {
   width: 10rem;
 }
+
+/* LINKS BASE (inclui Link e <a>) */
 .header a {
   text-decoration: none;
   color: var(--soft-white);
@@ -54,6 +57,8 @@
   border-left: 2px solid rgba(255, 255, 255, 0.349);
   padding-left: 0.8rem;
 }
+
+/* WRAPPER DO ÍCONE */
 .iconWrapper {
   position: relative;
   display: flex;
@@ -61,39 +66,61 @@
   gap: 0.4rem;
 }
 
+/* LINK + BOTÃO UNIFICADO */
 .iconLink {
   display: flex;
   align-items: center;
+  justify-content: center;
+
   gap: 0.4rem;
+
   color: var(--soft-white);
   font-size: 1.2rem;
-  transition: all 0.3s ease;
-  background-color: transparent;
+
+  background: transparent;
+  border: none;
+  cursor: pointer;
+
   border-radius: 0.4rem;
   padding: 0.2rem 0.4rem;
-  overflow: hidden;
+
+  transition: all 0.3s ease;
 }
 
+.iconLink:hover {
+  transform: translateY(-2px) scale(1.05);
+  color: #ffd700;
+}
+
+.iconLink svg {
+  font-size: 1.3rem;
+}
+
+/* TOOLTIP */
 .tooltip {
   position: absolute;
   left: 100%;
   top: 50%;
-  transform: translate(0, -50%) translateX(-6px);
+  transform: translateY(-50%) translateX(-6px);
+
   opacity: 0;
-  max-width: 0;
-  overflow: hidden;
+
   white-space: nowrap;
+
   color: #ffd700;
   background-color: #8b0000dc;
+
   padding: 0.3rem 0.6rem;
   border-radius: 0.4rem;
+
   pointer-events: none;
-  font-size: 1.2rem;
-  transition: all 0.5s ease-in-out;
+  font-size: 0.8rem;
+
+  transition: all 0.3s ease;
   z-index: 10;
 }
+
 .iconWrapper:hover .tooltip {
   opacity: 1;
-  max-width: 360px;
-  transform: translate(0, -50%) translateX(0);
+  transform: translateY(-50%) translateX(0);
 }

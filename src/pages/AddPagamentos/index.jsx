@@ -25,7 +25,7 @@ export default function AddPagamentos() {
   const [comboBox, setComboBox] = useState([]);
   const onSubmit = (data) => {
     const confirmacao = window.confirm(
-      "Tem certeza que deseja adicionar o pagamento?"
+      "Tem certeza que deseja adicionar o pagamento?",
     );
     if (!confirmacao) return alert("Pagamento cancelado");
     const hoje = new Date();
@@ -37,7 +37,7 @@ export default function AddPagamentos() {
 
     if (typeof valorPago === "string") {
       valorPago = parseFloat(
-        valorPago.replace(/[^\d,.-]/g, "").replace(",", ".")
+        valorPago.replace(/[^\d,.-]/g, "").replace(",", "."),
       );
     }
 
@@ -45,7 +45,7 @@ export default function AddPagamentos() {
       dataPagamento: data.dataPagamento.toISOString().split("T")[0],
       valorPago,
       clienteId: data.cliente?.value,
-      metodoPag: data.metodoDePagamentoSelect?.value.toUpperCase(),
+      metodoPagamento: data.metodoDePagamentoSelect?.value.toUpperCase(),
     };
 
     const clienteId = payload.clienteId;
@@ -55,7 +55,7 @@ export default function AddPagamentos() {
     axios
       .post(
         `${import.meta.env.VITE_BACKEND_KEY}/pagamentos/${clienteId}`,
-        payload
+        payload,
       )
       .then((response) => {
         alert("Pagamento registrado com sucesso");
@@ -76,6 +76,7 @@ export default function AddPagamentos() {
     { value: "dinheiro", label: "Dinheiro" },
     { value: "debito", label: "Débito" },
     { value: "credito", label: "Crédito" },
+    { value: "cheque", label: "Cheque" },
   ];
   const apiPath = "/cliente";
   useEffect(() => {

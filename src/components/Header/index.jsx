@@ -65,9 +65,8 @@ function Header() {
       </div>
 
       <nav className={styles.navLinks}>
+        <Link to="/nota-fin">Modo Financeiro</Link>
         <Link to="/ver-vendas">Vendas</Link>
-        <Link to="/ver-boleto">Ver Boletos</Link>
-        <Link to="/add-boleto">Adicionar Boleto</Link>
         <Link to="/notas">Ver Notas</Link>
         <Link to="/criar-nota">Criar Nota</Link>
       </nav>

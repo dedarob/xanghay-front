@@ -2,7 +2,9 @@
   border: 1rem solid green;
   padding: 1rem;
 }
-
+.selectBoxCliente {
+  width: 80%;
+}
 .tabelaFinanceiro {
   width: 100%;
 }

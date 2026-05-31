@@ -313,15 +313,15 @@ export default function NotaFinanceiro() {
         <Container>
           <Link to={"/notas"}>Clique para voltar a visualização de notas</Link>
           <h1 style={{ color: "green" }}>Modo Financeiro</h1>
-
-          <SelectBox
-            options={clientes}
-            isSearchable={true}
-            onChange={setClienteSelecionado}
-            value={clienteSelecionado}
-            placeholder="Clique para pesquisar o cliente"
-          />
-
+          <div className={styles.selectBoxCliente}>
+            <SelectBox
+              options={clientes}
+              isSearchable={true}
+              onChange={setClienteSelecionado}
+              value={clienteSelecionado}
+              placeholder="Clique para pesquisar o cliente"
+            />
+          </div>
           {clienteSelecionado && (
             <div style={{ marginTop: 10, fontWeight: "bold" }}>
               {creditoAtual === 0

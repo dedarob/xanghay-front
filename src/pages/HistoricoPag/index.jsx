@@ -1,16 +1,77 @@
+import { formatarData, formatarMoeda } from "../../utils/formatadores";
 import { useEffect, useState } from "react";
 
+import { BotaoVoltar } from "../../components/Container";
 import Container from "../../components/Container";
-import DinheiroInput from "../../components/DinheiroInput";
 import Header from "../../components/Header";
 import { Link } from "react-router-dom";
-import SelectBox from "../../components/SelectBox";
 import Tabela from "../../components/Tabela";
 import axios from "axios";
 import styles from "./HistoricoPag.module.css";
 import { useLocation } from "react-router-dom";
-import { formatarDataBrasileira } from "../../components/formatarDataBrasileira";
-import { BotaoVoltar } from "../../components/Container";
+
+const CORES_SITUACAO = {
+  PAGO: "green",
+  "PARCIALMENTE PAGO": "blue",
+};
+
+// Colunas fixas fora do componente; valores só formatados (antes cada célula montava um input).
+const columns = [
+  { field: "idNota", headerName: "ID Nota", width: 70 },
+  {
+    field: "id", // esse id agora representa o pagamento
+    headerName: "ID Pagamento",
+    width: 70,
+  },
+  {
+    field: "dataEmissao",
+    headerName: "Data de Emissão",
+    width: 150,
+    valueFormatter: (value) => formatarData(value),
+  },
+  {
+    field: "valorTotal",
+    headerName: "Valor Nota",
+    width: 130,
+    valueFormatter: (value) => formatarMoeda(value),
+  },
+  {
+    field: "ultimoPagamentoData",
+    headerName: "Data Do Pagamento",
+    width: 150,
+    valueFormatter: (value) => formatarData(value),
+  },
+  {
+    field: "valorPag",
+    headerName: "Valor Do Pagamento",
+    width: 130,
+    valueFormatter: (value) => formatarMoeda(value),
+  },
+  {
+    field: "resto",
+    headerName: "Valor Restante No Momento",
+    width: 130,
+    valueFormatter: (value) => formatarMoeda(value),
+  },
+  {
+    field: "situacao",
+    headerName: "Situação Nota",
+    width: 200,
+    renderCell: (params) => (
+      <span
+        style={{
+          color: CORES_SITUACAO[params.value] || "red",
+          fontWeight: "bold",
+          padding: "0 4px",
+          borderRadius: "2px",
+          display: "inline",
+        }}
+      >
+        {params.value}
+      </span>
+    ),
+  },
+];
 
 export default function HistoricoPag() {
   const location = useLocation();
@@ -19,131 +80,8 @@ export default function HistoricoPag() {
   const nomeCliente = location.state?.nomeCliente;
   const [txtId, setTxtId] = useState();
   const [txtCliente, setTxtCliente] = useState();
-  const columns = [
-    { field: "idNota", headerName: "ID Nota", width: 70 },
-    {
-      field: "id", // esse id agora representa o pagamento
-      headerName: "ID Pagamento",
-      width: 70,
-    },
-    {
-      field: "dataEmissao",
-      headerName: "Data de Emissão",
-      width: 150,
-      renderCell: (params) => (
-        <span>{formatarDataBrasileira(params.value)}</span>
-      ),
-    },
-    {
-      field: "valorTotal",
-      headerName: "Valor Nota",
-      width: 130,
-      renderCell: (params) => (
-        <DinheiroInput
-          className={styles.dinheiroFormatado}
-          value={params.value}
-          onValueChange={() => {}}
-          disabled={true}
-        />
-      ),
-    },
-    {
-      field: "ultimoPagamentoData",
-      headerName: "Data Do Pagamento",
-      width: 150,
-      renderCell: (params) => (
-        <span>{formatarDataBrasileira(params.value)}</span>
-      ),
-    },
-    {
-      field: "valorPag",
-      headerName: "Valor Do Pagamento",
-      width: 130,
-      renderCell: (params) => (
-        <DinheiroInput
-          className={styles.dinheiroFormatado}
-          value={params.value}
-          onValueChange={() => {}}
-          disabled={true}
-        />
-      ),
-    },
-    {
-      field: "resto",
-      headerName: "Valor Restante No Momento",
-      width: 130,
-      renderCell: (params) => (
-        <DinheiroInput
-          className={styles.dinheiroFormatado}
-          value={params.value}
-          onValueChange={() => {}}
-          disabled={true}
-        />
-      ),
-    },
-    {
-      field: "situacao",
-      headerName: "Situação Nota",
-      width: 200,
-      renderCell: (params) => {
-        let cor = "";
 
-        switch (params.value) {
-          case "PAGO":
-            cor = "green";
-            break;
-          case "PARCIALMENTE PAGO":
-            cor = "blue";
-            break;
-          case "EM ABERTO":
-          default:
-            cor = "red";
-            break;
-        }
-
-        return (
-          <span
-            style={{
-              color: cor,
-              fontWeight: "bold",
-              padding: "0 4px",
-              borderRadius: "2px",
-              display: "inline",
-            }}
-          >
-            {params.value}
-          </span>
-        );
-      },
-    },
-  ];
-
-  const [clienteSelecionado, setClienteSelecionado] = useState(null);
-  const [clientes, setClientes] = useState([]);
   const [notasSortadas, setNotasSortadas] = useState([]);
-
-  // /aquiroberto
-
-  useEffect(() => {
-    const fetchClientes = async () => {
-      try {
-        const res = await axios.get(
-          import.meta.env.VITE_BACKEND_KEY + "/cliente",
-          {
-            params: { returnTypes: "idAndNome" },
-          }
-        );
-        const mapped = res.data.map((c) => ({
-          value: c.id,
-          label: c.nomeCliente,
-        }));
-        setClientes(mapped);
-      } catch (err) {
-        console.log(err);
-      }
-    };
-    fetchClientes();
-  }, []);
 
   useEffect(() => {
     if (!idCliente) return;
@@ -172,7 +110,6 @@ export default function HistoricoPag() {
         setNotasSortadas(payloadFiltrado);
         setTxtId(idNota);
         setTxtCliente(nomeCliente);
-        console.log(txtCliente);
       } catch (err) {
         console.log(err);
       }

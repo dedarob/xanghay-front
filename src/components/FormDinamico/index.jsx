@@ -1,9 +1,46 @@
-import { useFieldArray } from "react-hook-form";
-import styles from "./FormDinamico.module.css";
+import { Controller, useFieldArray, useWatch } from "react-hook-form";
+
+import DinheiroInput from "../DinheiroInput";
 import { FaTrash } from "react-icons/fa";
 import { HiPlusSm } from "react-icons/hi";
-import { Controller } from "react-hook-form";
-import DinheiroInput from "../DinheiroInput";
+import styles from "./FormDinamico.module.css";
+
+const calcularTotalItem = (item) =>
+  (item?.valorUni || 0) * (item?.quantidade || 0);
+
+// Total de uma linha: só esta célula acompanha a quantidade e o valor da sua linha.
+function TotalDaLinha({ control, index }) {
+  const [valorUni, quantidade] = useWatch({
+    control,
+    name: [`arrayNota.${index}.valorUni`, `arrayNota.${index}.quantidade`],
+  });
+  return (
+    <DinheiroInput
+      value={calcularTotalItem({ valorUni, quantidade })}
+      onValueChange={() => {}}
+      disabled
+    />
+  );
+}
+
+// Total geral calculado na hora a partir das linhas (antes um useEffect gravava os totais
+// no formulário com setValue, o que provocava renderizações extras a cada tecla).
+export function TotalGeral({ control, className }) {
+  const linhas = useWatch({ control, name: "arrayNota" });
+  const total = (linhas || []).reduce(
+    (acc, item) => acc + calcularTotalItem(item),
+    0,
+  );
+  return (
+    <DinheiroInput
+      className={className}
+      value={total}
+      onValueChange={() => {}}
+      disabled
+      placeholder="Total Geral"
+    />
+  );
+}
 
 function FormDinamico({ control, register }) {
   const { fields, append, remove } = useFieldArray({
@@ -33,17 +70,7 @@ function FormDinamico({ control, register }) {
             />
           </td>
           <td>
-            <Controller
-              control={control}
-              name={`arrayNota.${index}.valorTotal`}
-              render={({ field }) => (
-                <DinheiroInput
-                  value={field.value}
-                  onValueChange={field.onChange}
-                  disabled
-                />
-              )}
-            />
+            <TotalDaLinha control={control} index={index} />
           </td>
           <td>
             <button
@@ -66,7 +93,6 @@ function FormDinamico({ control, register }) {
                 quantidade: "",
                 produto: "",
                 valorUni: "",
-                valorTotal: "",
               })
             }
           >

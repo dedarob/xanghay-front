@@ -1,38 +1,43 @@
 import "react-datepicker/dist/react-datepicker.css";
 
-import { registerLocale, setDefaultLocale } from "react-datepicker";
+import DatePicker, { registerLocale } from "react-datepicker";
+import { useEffect, useState } from "react";
 
 import { BotaoVoltar } from "../../components/Container";
 import Container from "../../components/Container";
 import { Controller } from "react-hook-form";
-import DatePicker from "react-datepicker";
 import DinheiroInput from "../../components/DinheiroInput";
 import { FaInfo } from "react-icons/fa";
 import Header from "../../components/Header";
 import { IoIosSave } from "react-icons/io";
 import SelectBox from "../../components/SelectBox";
 import axios from "axios";
+import { buscarOpcoesClientes } from "../../services/clientes";
+import { dataISO } from "../../utils/formatadores";
 import ptBR from "date-fns/locale/pt-BR";
 import styles from "./AddPagamentos.module.css";
-import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
-import { useState } from "react";
+
+registerLocale("pt-BR", ptBR);
+
+const metodosDePagamento = [
+  { value: "pix", label: "Pix" },
+  { value: "dinheiro", label: "Dinheiro" },
+  { value: "debito", label: "Débito" },
+  { value: "credito", label: "Crédito" },
+  { value: "cheque", label: "Cheque" },
+];
 
 export default function AddPagamentos() {
   const navigate = useNavigate();
-  const { handleSubmit, control, register } = useForm();
+  const { handleSubmit, control } = useForm();
   const [comboBox, setComboBox] = useState([]);
   const onSubmit = (data) => {
     const confirmacao = window.confirm(
       "Tem certeza que deseja adicionar o pagamento?",
     );
     if (!confirmacao) return alert("Pagamento cancelado");
-    const hoje = new Date();
-    const yyyy = hoje.getFullYear();
-    const mm = String(hoje.getMonth() + 1).padStart(2, "0");
-    const dd = String(hoje.getDate()).padStart(2, "0");
-    const dataLocal = `${yyyy}-${mm}-${dd}`;
     let valorPago = data.vlrPagamento;
 
     if (typeof valorPago === "string") {
@@ -42,7 +47,8 @@ export default function AddPagamentos() {
     }
 
     const payload = {
-      dataPagamento: data.dataPagamento.toISOString().split("T")[0],
+      // data local (toISOString convertia para UTC e, depois das 21h, gravava o dia seguinte)
+      dataPagamento: dataISO(data.dataPagamento),
       valorPago,
       clienteId: data.cliente?.value,
       metodoPagamento: data.metodoDePagamentoSelect?.value.toUpperCase(),
@@ -50,54 +56,26 @@ export default function AddPagamentos() {
 
     const clienteId = payload.clienteId;
 
-    console.log("enviado para bda", payload);
-
     axios
       .post(
         `${import.meta.env.VITE_BACKEND_KEY}/pagamentos/${clienteId}`,
         payload,
       )
-      .then((response) => {
+      .then(() => {
         alert("Pagamento registrado com sucesso");
         navigate("/");
-        console.log("Resposta do servidor:", response.data);
       })
       .catch((error) => {
         console.error("Erro ao enviar pagamento:", error.message);
       });
   };
 
-  const [metodoPag, setMetodoPag] = useState();
   useEffect(() => {
-    console.log(metodoPag);
-  }, [metodoPag]);
-  const metodosDePagamento = [
-    { value: "pix", label: "Pix" },
-    { value: "dinheiro", label: "Dinheiro" },
-    { value: "debito", label: "Débito" },
-    { value: "credito", label: "Crédito" },
-    { value: "cheque", label: "Cheque" },
-  ];
-  const apiPath = "/cliente";
-  useEffect(() => {
-    const fetchComboBoxData = () => {
-      axios
-        .get(import.meta.env.VITE_BACKEND_KEY + apiPath, {
-          params: { returnTypes: "idAndNome" },
-        })
-        .then(function (response) {
-          const data = response.data;
-          const mappedData = data.map((item) => ({
-            value: item.id,
-            label: item.nomeCliente,
-          }));
-          setComboBox(mappedData);
-        })
-        .catch((error) => {
-          console.log(error.message);
-        });
-    };
-    fetchComboBoxData();
+    buscarOpcoesClientes()
+      .then(setComboBox)
+      .catch((error) => {
+        console.log(error.message);
+      });
   }, []);
   return (
     <>
@@ -153,7 +131,6 @@ export default function AddPagamentos() {
                   isSearchable={true}
                   onChange={(selected) => {
                     field.onChange(selected);
-                    setMetodoPag(selected.value);
                   }}
                   value={field.value}
                   placeholder="Clique para pesquisar o cliente"

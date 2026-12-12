@@ -10,13 +10,12 @@
   font-size: 1.3rem;
   border: none;
   margin-left: 30%;
-  color: rgb(241, 156, 156);
-}
-.botaoRemover :hover {
-  color: rgb(243, 0, 0);
-  font-size: 1.4rem;
-  transition: 0.3s;
+  color: var(--vermelho);
   cursor: pointer;
+  transition: color 0.2s;
+}
+.botaoRemover:hover {
+  color: var(--vermelho-escuro);
 }
 .botaoAddLinha {
   border: none;
@@ -24,17 +23,20 @@
 .botaoAddLinha svg {
   font-size: 3rem;
   border: none;
-  background-color: rgb(139, 237, 116);
+  background-color: var(--verde);
+  color: #fff;
   border-radius: 1rem;
-  transition: 0.2s;
+  box-shadow: var(--sombra-1);
+  transition:
+    background-color 0.2s,
+    box-shadow 0.2s;
   padding: 0;
   display: block;
   margin: 0.5rem;
 }
 
-.botaoAddLinha :hover {
-  background-color: rgb(30, 255, 0);
+.botaoAddLinha:hover svg {
+  background-color: var(--verde-escuro);
+  box-shadow: var(--sombra-2);
   cursor: pointer;
-  border-radius: 1rem;
-  font-size: 3.1rem;
 }

@@ -24,3 +24,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Senha do banco usada pelo backend
+backend/segredos.properties

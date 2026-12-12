@@ -2,7 +2,7 @@
   text-align: center;
   font-size: 2rem;
   margin-bottom: 2rem;
-  color: #333;
+  color: var(--texto);
 }
 
 .grid {
@@ -15,21 +15,27 @@
 }
 
 .card {
-  background-color: #f4f4f4;
-  border: 1px solid #ddd;
-  border-radius: 12px;
+  background-color: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: 14px;
   padding: 2rem;
   font-size: 1rem;
   font-weight: bold;
-  color: #333;
+  color: var(--texto);
   cursor: pointer;
-  transition: all 0.2s ease-in-out;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    color 0.2s ease;
+  box-shadow: var(--sombra-1);
   text-align: center;
 }
 
+/* Ao passar o mouse o cartão fica destacado em vinho, sem crescer nem sair do lugar. */
 .card:hover {
-  background-color: #eaeaea;
-  transform: scale(1.05);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+  background-color: var(--vinho-claro);
+  border-color: #e8b4b4;
+  color: var(--vinho);
+  box-shadow: var(--sombra-2);
 }

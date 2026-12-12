@@ -1,7 +1,7 @@
 import { FaAddressBook } from "react-icons/fa";
 import { FaMoneyBillTrendUp } from "react-icons/fa6";
 import { FaPeopleGroup } from "react-icons/fa6";
-import { Link } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import { MdManageAccounts } from "react-icons/md";
 import { SiCashapp } from "react-icons/si";
 import axios from "axios";
@@ -65,10 +65,11 @@ function Header() {
       </div>
 
       <nav className={styles.navLinks}>
-        <Link to="/nota-fin">Modo Financeiro</Link>
-        <Link to="/ver-vendas">Vendas</Link>
-        <Link to="/notas">Ver Notas</Link>
-        <Link to="/criar-nota">Criar Nota</Link>
+        {/* NavLink marca a página aberta (aria-current), que fica sublinhada no topo */}
+        <NavLink to="/nota-fin">Modo Financeiro</NavLink>
+        <NavLink to="/ver-vendas">Vendas</NavLink>
+        <NavLink to="/notas">Ver Notas</NavLink>
+        <NavLink to="/criar-nota">Criar Nota</NavLink>
       </nav>
     </header>
   );

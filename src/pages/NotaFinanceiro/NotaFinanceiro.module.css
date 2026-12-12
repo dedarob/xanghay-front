@@ -1,5 +1,8 @@
+/* A moldura verde continua (é o sinal de "Modo Financeiro"), só com cantos arredondados. */
 .bordaVerde {
-  border: 1rem solid green;
+  border: 1rem solid var(--verde);
+  border-radius: 18px;
+  background-color: var(--superficie);
   padding: 1rem;
 }
 .selectBoxCliente {
@@ -21,11 +24,47 @@
 
 .divTabelas > div:first-child {
   flex: 1;
-  border-right: 2px solid black; /* linha preta separadora */
+  border-right: 2px solid var(--borda); /* linha separadora */
   padding-right: 10px;
 }
 
 .divTabelas > div:last-child {
   flex: 1;
   padding-left: 10px;
+}
+
+.titulo {
+  color: var(--verde);
+}
+
+.tituloPagamentos {
+  color: var(--verde);
+}
+
+.tituloDebitos {
+  color: var(--vermelho-escuro);
+}
+
+/* Botão de PDF (antes com estilo escrito direto no botão; mesmas medidas) */
+.botaoPdf {
+  padding: 8px 18px;
+  border-radius: 8px;
+  border: 1px solid var(--azul);
+  background: var(--azul);
+  color: #fff;
+  font-weight: 500;
+  font-size: 1.5rem;
+  cursor: pointer;
+  margin-left: 8px;
+  box-shadow: var(--sombra-1);
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.botaoPdf:hover {
+  background: var(--azul-escuro);
+  border-color: var(--azul-escuro);
+  box-shadow: var(--sombra-2);
 }

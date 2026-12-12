@@ -1,3 +1,7 @@
+import { Controller, useForm, useWatch } from "react-hook-form";
+import { carregarCabecalho, carregarJsPDF } from "../../utils/pdf";
+import { formatarMoeda, formatarNumero } from "../../utils/formatadores";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import { BotaoVoltar } from "../../components/Container";
@@ -5,226 +9,208 @@ import ConfirmDeleteModal from "../../components/ConfirmDeleteModal";
 import DinheiroInput from "../../components/DinheiroInput";
 import Modal from "../../components/Modal";
 import { PiFilePdf } from "react-icons/pi";
-import { PiSubtitlesDuotone } from "react-icons/pi";
 import Tabela from "../../components/Tabela";
-import autoTable from "jspdf-autotable";
 import axios from "axios";
-import cabecalho from "../../assets/cabecalho.png";
-import jsPDF from "jspdf";
 import styles from "./ItensNota.module.css";
-import { useEffect } from "react";
-import { useForm } from "react-hook-form";
-import { useState } from "react";
+
+// Colunas fixas fora do componente; valores só formatados (antes cada célula montava um input).
+const columns = [
+  { field: "notaId", headerName: "Identificador Nota", width: 130 },
+  { field: "descricao", headerName: "Produto/Serviço", width: 290 },
+  { field: "quantidade", headerName: "Quantidade", width: 120 },
+  {
+    field: "precoUnitario",
+    headerName: "Preco Unitario",
+    width: 250,
+    valueFormatter: (value) => formatarMoeda(value),
+  },
+  {
+    field: "precoTotal",
+    headerName: "Preco Total Por Item",
+    width: 250,
+    valueFormatter: (value) => formatarMoeda(value),
+  },
+];
+
+const evitarEnvioComEnter = (e) => {
+  if (e.key === "Enter") e.preventDefault();
+};
+
+function sanitizeNomeCliente(nome) {
+  const semAcento = nome.normalize("NFD").replace(/\p{Diacritic}/gu, "");
+
+  return semAcento
+    .trim()
+    .replace(/\s+/g, "-")
+    .replace(/[^A-Za-z0-9-]/g, "")
+    .toUpperCase();
+}
+
+// Formulário de edição com estado próprio: digitar aqui redesenha só o modal,
+// e não a página inteira com a tabela (antes um watch() no formulário todo fazia isso a cada tecla).
+function FormEditarItem({ item, onSalvar }) {
+  const { register, handleSubmit } = useForm({ defaultValues: item });
+  return (
+    <form onKeyDown={evitarEnvioComEnter} onSubmit={handleSubmit(onSalvar)}>
+      {["descricao", "quantidade", "precoUnitario"].map((campo) => (
+        <div key={campo} className={styles.modalInputGroup}>
+          <label htmlFor={campo}>{campo}</label>
+          <input id={campo} type="text" {...register(campo)} />
+        </div>
+      ))}
+      <button type="submit" className={styles.botaoModal}>
+        Salvar
+      </button>
+    </form>
+  );
+}
+
+function FormAdicionarItem({ idNota, onSalvar }) {
+  const { register, handleSubmit, control } = useForm({
+    defaultValues: {
+      descricao: "",
+      quantidade: 0,
+      precoUnitario: 0,
+      precoTotal: 0,
+      notaId: idNota,
+    },
+  });
+  const [precoUnitario, quantidade] = useWatch({
+    control,
+    name: ["precoUnitario", "quantidade"],
+  });
+
+  return (
+    <form onKeyDown={evitarEnvioComEnter} onSubmit={handleSubmit(onSalvar)}>
+      <label>Adicionando a nota de Identificador ({idNota})</label>
+      <div className={styles.modalInputGroup}>
+        <label htmlFor="descricao">descricao</label>
+        <input id="descricao" type="text" {...register("descricao")} />
+      </div>
+      <div className={styles.modalInputGroup}>
+        <label htmlFor="quantidade">quantidade</label>
+        <input id="quantidade" type="text" {...register("quantidade")} />
+      </div>
+      <div className={styles.modalInputGroup}>
+        <label htmlFor="precoUnitario">precoUnitario</label>
+        <Controller
+          control={control}
+          name="precoUnitario"
+          render={({ field }) => (
+            <DinheiroInput value={field.value} onValueChange={field.onChange} />
+          )}
+        />
+      </div>
+      <div style={{ display: "flex", flexDirection: "column" }}>
+        <label>
+          Preço Total: R$ {formatarNumero((precoUnitario || 0) * (quantidade || 0))}
+        </label>
+        <button type="submit" className={styles.botaoModal}>
+          Salvar
+        </button>
+      </div>
+    </form>
+  );
+}
 
 function ItensNota() {
-  const { idNota } = useParams();
-  const { idCliente } = useParams();
-  const [itens, setItens] = useState([]);
-  const [totalNotaPorObjeto, setTotalNotaPorObjeto] = useState(0);
-  const [totalNota, setTotalNota] = useState(0);
-  function somaCadaItem(data) {
-    let totalTodosItens = 0;
-    const itensAtualizados = data.map((obj) => {
-      const precoTotal = (obj?.precoUnitario || 0) * (obj?.quantidade || 0);
-      totalTodosItens += precoTotal;
-      return { ...obj, precoTotal };
-    });
-    setTotalNota(totalTodosItens);
-    return itensAtualizados;
-  }
+  const { idNota, idCliente } = useParams();
   const navigate = useNavigate();
-  const buscarItensPorNota = () => {
+  const [itens, setItens] = useState([]);
+  const [itemSelecionado, setItemSelecionado] = useState(null);
+  const [estadoModal, setEstadoModal] = useState(false);
+  const [estadoModalAdicionar, setEstadoModalAdicionar] = useState(false);
+  const [modalDeleteConfirm, setModalDeleteConfirm] = useState(false);
+
+  const buscarItensPorNota = useCallback(() => {
     axios
       .get(`${import.meta.env.VITE_BACKEND_KEY}/notas/itens/${idNota}`)
-      .then((res) => {
-        const itensComTotais = somaCadaItem(res.data);
-        setItens(itensComTotais);
-      })
+      .then((res) =>
+        setItens(
+          res.data.map((obj) => ({
+            ...obj,
+            precoTotal: (obj?.precoUnitario || 0) * (obj?.quantidade || 0),
+          })),
+        ),
+      )
       .catch((err) => console.log(err));
-  };
+  }, [idNota]);
+
   useEffect(() => {
     if (!idNota) return;
     buscarItensPorNota();
-  }, [idNota]);
+  }, [idNota, buscarItensPorNota]);
 
-  const columns = [
-    { field: "notaId", headerName: "Identificador Nota", width: 130 },
-    { field: "descricao", headerName: "Produto/Serviço", width: 290 },
-    { field: "quantidade", headerName: "Quantidade", width: 120 },
-    {
-      field: "precoUnitario",
-      headerName: "Preco Unitario",
-      width: 250,
-      renderCell: (params) => (
-        <DinheiroInput
-          className={styles.dinheiroFormatado}
-          value={params.value}
-          onValueChange={() => {}}
-          disabled={true}
-        />
-      ),
-    },
-    {
-      field: "precoTotal",
-      headerName: "Preco Total Por Item",
-      width: 250,
-      renderCell: (params) => (
-        <DinheiroInput
-          className={styles.dinheiroFormatado}
-          value={params.value}
-          onValueChange={() => {}}
-          disabled={true}
-        />
-      ),
-    },
-  ];
-  const {
-    register: registerEdit,
-    handleSubmit: handleSubmitEdit,
-    watch: watchEdit,
-    reset: resetEdit,
-  } = useForm();
+  const totalNota = useMemo(
+    () => itens.reduce((acc, item) => acc + item.precoTotal, 0),
+    [itens],
+  );
 
-  const {
-    register: registerAdd,
-    handleSubmit: handleSubmitAdd,
-    reset: resetAdd,
-    watch: watchAdd,
-  } = useForm();
-  const [estadoModal, setEstadoModal] = useState(false);
-  const [estadoModalAdicionar, setEstadoModalAdicionar] = useState(false);
-  const [selectedRowId, setSelectedRowId] = useState(null);
-  const formValues = watchEdit();
-  const formValuesAdd = watchAdd();
-  const handleRowClick = (params) => {
-    console.log("linha clicada: ", params.row);
-    setSelectedRowId(params.id);
-    resetEdit(params.row);
-    setMensagemDeleteVar(
-      "Tem certeza que deseja deletar o item " + params.row.descricao + "?"
-    );
-  };
-  const onSubmit = (data) => {
-    console.log("submit", data);
-
+  const onSubmitEdicao = (data) => {
     axios
       .put(
         `${import.meta.env.VITE_BACKEND_KEY}/notas/modificar-item/${
           data.notaId
         }/item/${data.id}`,
-        data
+        data,
       )
-
-      .then((response) => {
-        {
-          console.log(data);
-          alert("Item registrado com sucesso!");
-          console.log("oq foi submitado" + response.data);
-          navigate("/");
-        }
+      .then(() => {
+        alert("Item registrado com sucesso!");
+        navigate("/");
       })
-
       .catch((error) => {
         console.log(error.message);
       });
   };
-  const onAddSubmit = (data) => {
-    console.log("submit de add", data);
+
+  const onSubmitAdicao = (data) => {
     axios
       .post(
         `${import.meta.env.VITE_BACKEND_KEY}/notas/colocar-item/${idNota}`,
-        data
+        data,
       )
-
       .then(() => {
-        {
-          console.log(data);
-          alert("Registro realizado com sucesso!");
-          navigate("/");
-        }
+        alert("Registro realizado com sucesso!");
+        navigate("/");
       })
-
       .catch((error) => {
         console.log(error.message);
       });
   };
-  const dadosDoResetDeAdd = {
-    descricao: "",
-    quantidade: 0,
-    precoUnitario: 0,
-    precoTotal: 0,
-  };
-  const [modalDeleteConfirm, setModalDeleteConfirm] = useState(false);
-  const [mensagemDeleteVar, setMensagemDeleteVar] = useState("");
-  const deletarItemCliente = (id, descricao) => {
+
+  const deletarItem = (item) => {
     axios
-      .delete(`${import.meta.env.VITE_BACKEND_KEY}/notas/deletar-item/${id}`)
+      .delete(`${import.meta.env.VITE_BACKEND_KEY}/notas/deletar-item/${item.id}`)
       .then(() => {
-        alert(`Item "${descricao}" excluído com sucesso`);
+        alert(`Item "${item.descricao}" excluído com sucesso`);
         setModalDeleteConfirm(false);
+        setItemSelecionado(null);
         buscarItensPorNota();
       })
       .catch((error) => console.log(error.message));
   };
-  function puxarDadosDoClienteParaPdf() {}
 
-  async function getImageDataUrl(src) {
-    return new Promise((resolve, reject) => {
-      const img = new Image();
-      img.src = src;
-      img.crossOrigin = "anonymous";
-      img.onload = () => {
-        const canvas = document.createElement("canvas");
-        canvas.width = img.width;
-        canvas.height = img.height;
-        const ctx = canvas.getContext("2d");
-        if (!ctx)
-          return reject(new Error("Não foi possível obter contexto do canvas"));
-        ctx.drawImage(img, 0, 0);
-        try {
-          const dataUrl = canvas.toDataURL("image/png");
-          resolve(dataUrl);
-        } catch (e) {
-          reject(e);
-        }
-      };
-      img.onerror = (e) =>
-        reject(new Error("Falha ao carregar a imagem: " + e));
-    });
-  }
+  const exigirSelecao = (acao) => () => {
+    if (!itemSelecionado) {
+      alert("Selecione um item na tabela");
+      return;
+    }
+    acao();
+  };
 
-  async function fetchImageAsDataURL(url) {
-    const res = await fetch(url);
-    const blob = await res.blob();
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        if (typeof reader.result === "string") resolve(reader.result);
-        else reject("Erro convertendo imagem");
-      };
-      reader.onerror = reject;
-      reader.readAsDataURL(blob);
-    });
-  }
-  function sanitizeNomeCliente(nome) {
-    const semAcento = nome.normalize("NFD").replace(/\p{Diacritic}/gu, "");
-
-    return semAcento
-      .trim()
-      .replace(/\s+/g, "-")
-      .replace(/[^A-Za-z0-9\-]/g, "")
-      .toUpperCase();
-  }
   async function handleGerarPDF() {
     try {
-      const [clienteRes, imagemDataUrl] = await Promise.all([
-        axios.get(
-          `${
-            import.meta.env.VITE_BACKEND_KEY
-          }/cliente/pelo-id/${idCliente}/data/${idNota}`
-        ),
-        getImageDataUrl(cabecalho),
-      ]);
+      // jsPDF só é carregado agora; a imagem do cabeçalho fica em cache após o primeiro PDF.
+      const [clienteRes, imagemDataUrl, { jsPDF, autoTable }] =
+        await Promise.all([
+          axios.get(
+            `${
+              import.meta.env.VITE_BACKEND_KEY
+            }/cliente/pelo-id/${idCliente}/data/${idNota}`,
+          ),
+          carregarCabecalho(),
+          carregarJsPDF(),
+        ]);
 
       const dadosDoCliente = clienteRes.data;
 
@@ -255,7 +241,7 @@ function ItensNota() {
       doc.text(`Telefone: ${dadosDoCliente.telefoneCliente}`, 10, y);
       y += 6;
       const dataFormatada = new Date(
-        dadosDoCliente.dataDaNota
+        dadosDoCliente.dataDaNota,
       ).toLocaleDateString("pt-BR", { timeZone: "UTC" });
       doc.text(`Data da Nota: ${dataFormatada}`, 10, y);
       y += 6;
@@ -269,12 +255,8 @@ function ItensNota() {
       const data = itens.map((item) => [
         item.quantidade,
         item.descricao,
-        `R$ ${Number(item.precoUnitario).toLocaleString("pt-BR", {
-          minimumFractionDigits: 2,
-        })}`,
-        `R$ ${Number(item.precoTotal).toLocaleString("pt-BR", {
-          minimumFractionDigits: 2,
-        })}`,
+        `R$ ${formatarNumero(item.precoUnitario)}`,
+        `R$ ${formatarNumero(item.precoTotal)}`,
       ]);
 
       autoTable(doc, {
@@ -307,18 +289,13 @@ function ItensNota() {
       });
 
       doc.setFont(undefined, "bold");
-      const totalText = `Total Geral: R$ ${Number(totalNota).toLocaleString(
-        "pt-BR",
-        {
-          minimumFractionDigits: 2,
-        }
-      )}`;
+      const totalText = `Total Geral: R$ ${formatarNumero(totalNota)}`;
 
       const textWidth = doc.getTextWidth(totalText);
       doc.text(totalText, pageWidth - 10 - textWidth, y);
 
       const nomeSanitizado = sanitizeNomeCliente(
-        dadosDoCliente.nomeCliente || "SEM-NOME"
+        dadosDoCliente.nomeCliente || "SEM-NOME",
       );
       const fileName = `${nomeSanitizado}-${idNota}-.pdf`;
       doc.save(fileName);
@@ -331,32 +308,16 @@ function ItensNota() {
   return (
     <>
       <BotaoVoltar />
-      <button
-        onClick={handleGerarPDF}
-        style={{
-          marginBottom: 16,
-          padding: "8px 18px",
-          borderRadius: 6,
-          border: "1px solid #1976d2",
-          background: "#1976d2",
-          color: "#fff",
-          fontWeight: 500,
-          fontSize: "1rem",
-          cursor: "pointer",
-        }}
-      >
+      <button onClick={handleGerarPDF} className={styles.botaoPdf}>
         <PiFilePdf />
       </button>
       <Tabela
         columns={columns}
         rows={itens}
-        onAddClick={() => {
-          resetAdd({ ...dadosDoResetDeAdd, notaId: idNota });
-          setEstadoModalAdicionar(true);
-        }}
-        onEditClick={() => setEstadoModal(true)}
-        onDeleteClick={() => setModalDeleteConfirm(true)}
-        onRowClick={handleRowClick}
+        onAddClick={() => setEstadoModalAdicionar(true)}
+        onEditClick={exigirSelecao(() => setEstadoModal(true))}
+        onDeleteClick={exigirSelecao(() => setModalDeleteConfirm(true))}
+        onRowClick={(params) => setItemSelecionado(params.row)}
       />
       <DinheiroInput
         className={styles.dinheiroFormatado}
@@ -365,89 +326,28 @@ function ItensNota() {
         disabled={true}
       />
       <Modal aberto={estadoModal} onFechar={() => setEstadoModal(false)}>
-        <form
-          onKeyDown={(e) => {
-            if (e.key === "Enter") e.preventDefault();
-          }}
-          onSubmit={handleSubmitEdit((data) => {
-            onSubmit(data);
-          })}
-        >
-          {Object.entries(formValues).map(([key, value]) => {
-            if (key === "notaId" || key === "id" || key === "precoTotal")
-              return null;
-
-            return (
-              <div key={key} className={styles.modalInputGroup}>
-                <label htmlFor={key}>{key}</label>
-                <input id={key} type="text" {...registerEdit(key)} />
-              </div>
-            );
-          })}
-
-          <button type="submit" className={styles.botaoModal}>
-            Salvar
-          </button>
-        </form>
+        <FormEditarItem
+          key={itemSelecionado?.id}
+          item={itemSelecionado}
+          onSalvar={onSubmitEdicao}
+        />
       </Modal>
       <Modal
         aberto={estadoModalAdicionar}
         onFechar={() => setEstadoModalAdicionar(false)}
       >
-        <form
-          onKeyDown={(e) => {
-            if (e.key === "Enter") e.preventDefault();
-          }}
-          onSubmit={handleSubmitAdd((data) => {
-            onAddSubmit(data);
-          })}
-        >
-          {" "}
-          <label>
-            Adicionando a nota de Identificador ({formValuesAdd.notaId})
-          </label>
-          {Object.entries(formValuesAdd).map(([key, value]) => {
-            if (key === "notaId" || key === "id" || key === "precoTotal")
-              return null;
-
-            return (
-              <div key={key} className={styles.modalInputGroup}>
-                <label htmlFor={key}>{key}</label>
-                {key === "precoUnitario" ? (
-                  <DinheiroInput
-                    value={value}
-                    onValueChange={(val) => {
-                      resetAdd({ ...formValuesAdd, [key]: val });
-                    }}
-                  />
-                ) : (
-                  <input id={key} type="text" {...registerAdd(key)} />
-                )}
-              </div>
-            );
-          })}
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-            }}
-          >
-            <label htmlFor="">
-              Preço Total: R$
-              {formValuesAdd.precoUnitario * formValuesAdd.quantidade}
-            </label>
-            <button type="submit" className={styles.botaoModal}>
-              Salvar
-            </button>
-          </div>
-        </form>
+        <FormAdicionarItem idNota={idNota} onSalvar={onSubmitAdicao} />
       </Modal>
       <ConfirmDeleteModal
         aberto={modalDeleteConfirm}
         onFechar={() => setModalDeleteConfirm(false)}
-        headerMessage={mensagemDeleteVar}
+        headerMessage={
+          itemSelecionado
+            ? `Tem certeza que deseja deletar o item ${itemSelecionado.descricao}?`
+            : ""
+        }
         onConfirmarDelete={() => {
-          deletarItemCliente(formValues.id, formValues.descricao);
+          deletarItem(itemSelecionado);
           setModalDeleteConfirm(false);
         }}
         className={styles.modalDeDeletar}

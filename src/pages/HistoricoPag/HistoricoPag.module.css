@@ -1,11 +1,14 @@
 .bordaVerde {
-  border: 1rem solid rgb(187, 175, 0);
+  border: 1rem solid #a16207;
+  border-radius: 18px;
+  background-color: var(--superficie);
   padding: 1rem;
 }
 
 .tabelaFinanceiro {
   width: 100%;
-  border: 1rem solid rgb(99, 48, 218);
+  border: 1rem solid #6d28d9;
+  border-radius: 18px;
 }
 .dinheiroFormatado {
   all: unset;

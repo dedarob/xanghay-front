@@ -6,6 +6,7 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  color: var(--texto);
 
   --primary: rgb(29, 1, 156);
   --secondary: rgb(4, 149, 185);
@@ -13,6 +14,36 @@
   --black-back: rgb(31, 31, 31);
   --soft-white: rgb(245, 246, 226);
   --contrary: rgb(37, 219, 247);
+
+  /* Paleta do visual novo. As cores continuam as mesmas de sempre (vinho no topo,
+     verde para salvar, vermelho para apagar, azul para PDF), só que em tons mais
+     sóbrios e com contraste bom para leitura. Só cores, cantos e sombras mudaram:
+     tamanhos, espaçamentos e posições continuam iguais. */
+  --vinho: #8b0000;
+  --vinho-escuro: #6b0000;
+  --vinho-claro: #fbeeee;
+  --texto: #1f2937;
+  --texto-suave: #4b5563;
+  --fundo: #f3f4f6;
+  --superficie: #ffffff;
+  --borda: #dfe3e8;
+  --borda-campo: #8a94a3;
+  --verde: #15803d;
+  --verde-escuro: #166534;
+  --verde-claro: #dcfce7;
+  --vermelho: #dc2626;
+  --vermelho-escuro: #b91c1c;
+  --vermelho-claro: #fee2e2;
+  --azul: #1d4ed8;
+  --azul-escuro: #1e3a8a;
+  --azul-claro: #dbeafe;
+  --ambar: #b45309;
+  --ambar-claro: #fef3c7;
+  --foco: #2563eb;
+  --anel-foco: 0 0 0 4px rgba(37, 99, 235, 0.2);
+  --sombra-1: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.1);
+  --sombra-2: 0 4px 14px rgba(16, 24, 40, 0.12);
+  --sombra-3: 0 20px 48px rgba(16, 24, 40, 0.25);
 }
 
 * {
@@ -26,20 +57,46 @@ select {
 }
 
 input {
-  outline: 2px solid rgb(144, 143, 143);
+  outline: 2px solid var(--borda-campo);
   border: none;
-  background-color: #eee;
+  background-color: var(--superficie);
+  color: var(--texto);
   padding: 0.8rem;
   font-size: 1.2rem;
   width: 15rem;
   height: 2rem;
-  box-shadow: 0 0.4rem #dfd9d9;
+  box-shadow: inset 0 1px 2px rgba(16, 24, 40, 0.08);
   margin: 0.2rem;
   border-radius: 0.5rem;
+  transition:
+    outline-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #6b7280;
+}
+
+input:hover {
+  outline-color: var(--texto-suave);
 }
 
 input:focus {
-  outline-color: lightcoral;
+  outline-color: var(--foco);
+  box-shadow: var(--anel-foco);
+}
+
+/* Campos só de leitura (totais): o navegador deixava o número cinza-claro, difícil de ler. */
+input:where(:disabled) {
+  background-color: #f3f4f6;
+  color: var(--texto);
+  -webkit-text-fill-color: var(--texto);
+  opacity: 1;
+}
+
+input:where(:disabled):hover {
+  outline-color: var(--borda-campo);
 }
 
 label {
@@ -48,6 +105,7 @@ label {
 
 body {
   min-height: 100vh;
+  background-color: var(--fundo);
 }
 html,
 body {
@@ -57,4 +115,70 @@ body {
 
 button {
   background: none;
+}
+
+a {
+  color: var(--azul);
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  color: var(--azul-escuro);
+}
+
+/* Contorno bem visível em quem está selecionado pelo teclado (Tab). */
+button:focus-visible,
+a:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+::selection {
+  background-color: #bfdbfe;
+  color: var(--texto);
+}
+
+/* Calendário que abre ao clicar nas datas. O CSS do próprio calendário carrega depois
+   deste arquivo, por isso os seletores aqui são um pouco mais específicos. */
+div.react-datepicker {
+  border-color: var(--borda);
+  border-radius: 10px;
+  box-shadow: var(--sombra-2);
+}
+
+.react-datepicker .react-datepicker__header {
+  background-color: #f8fafc;
+  border-bottom-color: var(--borda);
+  border-top-left-radius: 10px;
+  border-top-right-radius: 10px;
+}
+
+.react-datepicker-popper[data-placement] .react-datepicker__triangle.react-datepicker__triangle {
+  stroke: var(--borda);
+}
+
+.react-datepicker-popper[data-placement^="bottom"] .react-datepicker__triangle.react-datepicker__triangle {
+  fill: #f8fafc;
+  color: #f8fafc;
+}
+
+.react-datepicker .react-datepicker__day--keyboard-selected {
+  background-color: var(--azul-claro);
+  color: var(--texto);
+}
+
+.react-datepicker .react-datepicker__day--selected {
+  background-color: var(--azul);
+  color: #fff;
+}
+
+.react-datepicker .react-datepicker__day--selected:not([aria-disabled="true"]):hover {
+  background-color: var(--azul-escuro);
+}
+
+/* Dia de hoje em vinho, menos quando ele é o dia escolhido (aí fica branco no azul) */
+.react-datepicker .react-datepicker__day--today:not(.react-datepicker__day--selected) {
+  color: var(--vinho);
 }

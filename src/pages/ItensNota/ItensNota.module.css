@@ -14,3 +14,44 @@
   height: 50%;
   width: 60%;
 }
+
+/* Botão de PDF (antes com estilo escrito direto no botão; mesmas medidas) */
+.botaoPdf {
+  margin-bottom: 16px;
+  padding: 8px 18px;
+  border-radius: 8px;
+  border: 1px solid var(--azul);
+  background: var(--azul);
+  color: #fff;
+  font-weight: 500;
+  font-size: 1rem;
+  cursor: pointer;
+  box-shadow: var(--sombra-1);
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.botaoPdf:hover {
+  background: var(--azul-escuro);
+  border-color: var(--azul-escuro);
+  box-shadow: var(--sombra-2);
+}
+
+/* Botão "Salvar" das janelas de editar e adicionar item.
+   Só cor: a espessura da borda e o espaçamento continuam os padrões de antes. */
+.botaoModal {
+  background-color: var(--verde);
+  border-style: solid;
+  border-color: var(--verde);
+  border-radius: 6px;
+  color: #fff;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.botaoModal:hover {
+  background-color: var(--verde-escuro);
+  border-color: var(--verde-escuro);
+}

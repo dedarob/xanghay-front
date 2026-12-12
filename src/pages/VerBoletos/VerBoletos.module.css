@@ -12,3 +12,7 @@
   align-items: center;
   gap: 0.5rem;
 }
+
+.areaTitulo h3 {
+  color: var(--texto-suave);
+}

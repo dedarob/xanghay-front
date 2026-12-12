@@ -13,31 +13,29 @@
   user-select: none;
 }
 
+/* Verde = desistir (seguro), vermelho = apagar. Mesmas cores de antes, em tons
+   mais sóbrios, e o botão não pula mais quando o mouse passa por cima. */
 .botaoCancelar {
   padding: 1.3em 3em;
   font-size: 1rem;
   text-transform: uppercase;
   letter-spacing: 2.5px;
   font-weight: 500;
-  color: #000;
-  background-color: #05ff01;
+  color: #fff;
+  background-color: var(--verde);
   border: none;
   border-radius: 45px;
-  box-shadow: 0px 8px 15px rgba(0, 0, 0, 0.1);
-  transition: all 0.3s ease 0s;
+  box-shadow: var(--sombra-1);
+  transition:
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
   cursor: pointer;
   outline: none;
 }
 
 .botaoCancelar:hover {
-  background-color: #01990e;
-  box-shadow: 0px 15px 20px rgba(46, 229, 157, 0.4);
-  color: #fff;
-  transform: translateY(-7px);
-}
-
-.botaoCancelar:active {
-  transform: translateY(-1px);
+  background-color: var(--verde-escuro);
+  box-shadow: var(--sombra-2);
 }
 
 .botaoPross {
@@ -46,23 +44,19 @@
   text-transform: uppercase;
   letter-spacing: 2.5px;
   font-weight: 500;
-  color: #000;
-  background-color: #ff0000;
+  color: #fff;
+  background-color: var(--vermelho);
   border: none;
   border-radius: 45px;
-  box-shadow: 0px 8px 15px rgba(0, 0, 0, 0.1);
-  transition: all 0.3s ease 0s;
+  box-shadow: var(--sombra-1);
+  transition:
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
   cursor: pointer;
   outline: none;
 }
 
 .botaoPross:hover {
-  background-color: #7c0303;
-  box-shadow: 0px 15px 20px rgba(46, 229, 157, 0.4);
-  color: #fff;
-  transform: translateY(-7px);
-}
-
-.botaoPross:active {
-  transform: translateY(-1px);
+  background-color: var(--vermelho-escuro);
+  box-shadow: var(--sombra-2);
 }

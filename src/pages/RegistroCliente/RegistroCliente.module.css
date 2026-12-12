@@ -2,12 +2,17 @@
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  background-color: rgb(210, 210, 210);
-  border: 2px solid black;
+  background-color: var(--superficie);
+  border: 2px solid var(--borda);
   width: 30em;
   align-items: center;
   border-radius: 1rem;
   margin-bottom: 1rem;
+  box-shadow: var(--sombra-2);
+}
+
+.formCliente label {
+  color: var(--texto);
 }
 
 .formCliente input {
@@ -18,17 +23,27 @@
   margin-top: 3%;
 }
 
+/* Botão de salvar verde. A espessura da borda continua a mesma de antes (só muda a cor). */
 .formCliente button {
   font-size: 3rem;
   border-radius: 1rem;
-  background-color: rgb(166, 246, 74);
+  background-color: var(--verde);
+  border-style: solid;
+  border-color: var(--verde);
+  color: #fff;
+  box-shadow: var(--sombra-1);
   display: flex;
   padding: 0.5rem;
   margin: 1rem;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    box-shadow 0.2s;
 }
 
 .formCliente button:hover {
-  background-color: rgb(107, 191, 3);
-  transition: 0.3s;
+  background-color: var(--verde-escuro);
+  border-color: var(--verde-escuro);
+  box-shadow: var(--sombra-2);
   cursor: pointer;
 }

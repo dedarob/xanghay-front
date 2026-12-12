@@ -6,38 +6,73 @@
   gap: 1rem;
 }
 .around_botoes_acao button {
-  border: 2px solid black;
-  border-radius: 0.5rem;
+  border: 2px solid #b6bec9;
+  border-radius: 0.6rem;
   padding: 0.5rem;
-  transition: 0.3s;
-}
-.around_botoes_acao :hover {
+  background-color: var(--superficie);
+  color: var(--texto);
+  box-shadow: var(--sombra-1);
   cursor: pointer;
-  color: rgb(33, 181, 3);
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
-.icon_trash {
-  background-color: red;
-  transition: 0.3s;
+.around_botoes_acao button:hover {
+  box-shadow: var(--sombra-2);
 }
 
-.icon_trash:hover {
-  background-color: rgb(151, 5, 5);
-  cursor: pointer;
+/* Cada botão com a sua cor: adicionar verde, editar azul, financeiro âmbar, apagar vermelho */
+.around_botoes_acao .botaoAdicionar {
+  color: var(--verde);
+}
+.around_botoes_acao .botaoAdicionar:hover {
+  background-color: var(--verde-claro);
+  border-color: var(--verde);
 }
 
+.around_botoes_acao .botaoEditar {
+  color: var(--azul);
+}
+.around_botoes_acao .botaoEditar:hover {
+  background-color: var(--azul-claro);
+  border-color: var(--azul);
+}
+
+.around_botoes_acao .botaoDinheiro {
+  color: var(--ambar);
+}
+.around_botoes_acao .botaoDinheiro:hover {
+  background-color: var(--ambar-claro);
+  border-color: var(--ambar);
+}
+
+.around_botoes_acao .icon_trash {
+  background-color: var(--vermelho);
+  border-color: var(--vermelho);
+  color: #fff;
+}
+
+.around_botoes_acao .icon_trash:hover {
+  background-color: var(--vermelho-escuro);
+  border-color: var(--vermelho-escuro);
+}
+
+/* Listras suaves para acompanhar a linha com o olho */
 .rowWhite {
-  background-color: white;
+  background-color: #ffffff;
 }
 
 .rowGray {
-  background-color: #cdcdcd;
+  background-color: #eef1f5;
 }
 .rowWhite:hover {
-  background-color: #70edf4 !important;
+  background-color: var(--azul-claro) !important;
   cursor: pointer;
 }
 
 .rowGray:hover {
-  background-color: #70edf4 !important;
+  background-color: var(--azul-claro) !important;
   cursor: pointer;
 }

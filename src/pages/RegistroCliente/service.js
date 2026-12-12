@@ -1,5 +1,5 @@
-import { DataSourceRowsUpdateStrategy } from "@mui/x-data-grid/internals";
 import axios from "axios";
+import { invalidarCacheClientes } from "../../services/clientes";
 const apiPath = "/cliente";
 
 export function fetch(data, navigate) {
@@ -23,7 +23,7 @@ export function fetch(data, navigate) {
 
     .then(() => {
       {
-        console.log(data);
+        invalidarCacheClientes();
         alert("Registro realizado com sucesso!");
         navigate("/");
       }

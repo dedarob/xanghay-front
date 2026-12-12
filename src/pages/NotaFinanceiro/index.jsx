@@ -1,164 +1,97 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { carregarCabecalho, carregarJsPDF } from "../../utils/pdf";
+import {
+  formatarData,
+  formatarMoeda,
+  formatarNumero,
+} from "../../utils/formatadores";
 import { useEffect, useState } from "react";
 
 import { BotaoVoltar } from "../../components/Container";
 import Container from "../../components/Container";
-import DinheiroInput from "../../components/DinheiroInput";
 import Header from "../../components/Header";
 import { PiFilePdf } from "react-icons/pi";
 import SelectBox from "../../components/SelectBox";
 import Tabela from "../../components/Tabela";
-import autoTable from "jspdf-autotable";
 import axios from "axios";
-import cabecalho from "../../assets/cabecalho.png";
-import jsPDF from "jspdf";
+import { buscarOpcoesClientes } from "../../services/clientes";
 import styles from "./NotaFinanceiro.module.css";
 
-export default function NotaFinanceiro() {
-  const navigate = useNavigate();
+// Colunas fixas fora do componente; valores só formatados (antes cada célula montava um input).
+const columnsPagamentos = [
+  { field: "id", headerName: "ID Pagamento", width: 90 },
+  { field: "nomeCliente", headerName: "Cliente", width: 140 },
+  {
+    field: "dataPagamento",
+    headerName: "Data Pagamento",
+    width: 140,
+    valueFormatter: (value) => formatarData(value) || "-",
+  },
+  {
+    field: "valorPago",
+    headerName: "Valor Pago",
+    width: 130,
+    valueFormatter: (value) => formatarMoeda(value),
+  },
+  { field: "metodoPagamento", headerName: "Metodo Pagamento", width: 100 },
+];
 
+const columnsDebitos = [
+  { field: "id", headerName: "ID Nota", width: 100 },
+  { field: "nomeCliente", headerName: "Cliente", width: 150 },
+  {
+    field: "dataEmissao",
+    headerName: "Data Emissão",
+    width: 150,
+    valueFormatter: (value) => formatarData(value) || "-",
+  },
+  {
+    field: "valorTotal",
+    headerName: "Valor Total",
+    width: 130,
+    valueFormatter: (value) => formatarMoeda(value),
+  },
+];
+
+const getRowId = (row) => row.id;
+
+function textoCredito(credito) {
+  if (credito > 0) return `Crédito: R$ ${formatarNumero(credito)}`;
+  if (credito < 0) return `Débito: R$ ${formatarNumero(Math.abs(credito))}`;
+  return "Quitado";
+}
+
+export default function NotaFinanceiro() {
   const [clienteSelecionado, setClienteSelecionado] = useState(null);
   const [clientes, setClientes] = useState([]);
   const [pagamentosSortados, setPagamentosSortados] = useState([]);
   const [debitosSortados, setDebitosSortados] = useState([]);
   const [creditoAtual, setCreditoAtual] = useState(0);
 
-  // Colunas tabela pagamentos
-  const columnsPagamentos = [
-    { field: "id", headerName: "ID Pagamento", width: 90 },
-    { field: "nomeCliente", headerName: "Cliente", width: 140 },
-    {
-      field: "dataPagamento",
-      headerName: "Data Pagamento",
-      width: 140,
-      renderCell: (params) => (
-        <span>
-          {params.value ? params.value.split("-").reverse().join("/") : "-"}
-        </span>
-      ),
-    },
-    {
-      field: "valorPago",
-      headerName: "Valor Pago",
-      width: 130,
-      renderCell: (params) => (
-        <DinheiroInput
-          className={styles.dinheiroFormatado}
-          value={params.value}
-          disabled={true}
-          onValueChange={() => {}}
-        />
-      ),
-    },
-    { field: "metodoPagamento", headerName: "Metodo Pagamento", width: 100 },
-  ];
-
-  // Colunas tabela débitos
-  const columnsDebitos = [
-    { field: "id", headerName: "ID Nota", width: 100 },
-    { field: "nomeCliente", headerName: "Cliente", width: 150 },
-    {
-      field: "dataEmissao",
-      headerName: "Data Emissão",
-      width: 150,
-      renderCell: (params) => (
-        <span>
-          {params.value ? params.value.split("-").reverse().join("/") : "-"}
-        </span>
-      ),
-    },
-    {
-      field: "valorTotal",
-      headerName: "Valor Total",
-      width: 130,
-      renderCell: (params) => (
-        <DinheiroInput
-          className={styles.dinheiroFormatado}
-          value={params.value}
-          disabled={true}
-          onValueChange={() => {}}
-        />
-      ),
-    },
-  ];
-
   useEffect(() => {
-    const fetchClientes = async () => {
-      try {
-        const res = await axios.get(
-          import.meta.env.VITE_BACKEND_KEY + "/cliente",
-          { params: { returnTypes: "idAndNome" } },
-        );
-        const mapped = res.data.map((c) => ({
-          value: c.id,
-          label: c.nomeCliente,
-        }));
-        setClientes(mapped);
-      } catch (err) {
-        console.error(err);
-      }
-    };
-    fetchClientes();
+    buscarOpcoesClientes()
+      .then(setClientes)
+      .catch((err) => console.error(err));
   }, []);
 
+  // Uma requisição (antes eram 3, que refaziam as mesmas consultas no backend).
   useEffect(() => {
     if (!clienteSelecionado) return;
-
-    const fetchDados = async () => {
-      try {
-        const [pagRes, debRes, creditoRes] = await Promise.all([
-          axios.get(
-            `${import.meta.env.VITE_BACKEND_KEY}/pagamentos/pagamento-sortado/${
-              clienteSelecionado.value
-            }`,
-          ),
-          axios.get(
-            `${import.meta.env.VITE_BACKEND_KEY}/pagamentos/debito-sortado/${
-              clienteSelecionado.value
-            }`,
-          ),
-          axios.get(
-            `${import.meta.env.VITE_BACKEND_KEY}/pagamentos/pegar-credito/${
-              clienteSelecionado.value
-            }`,
-          ),
-        ]);
-        setPagamentosSortados(pagRes.data);
-        setDebitosSortados(debRes.data);
-        setCreditoAtual(creditoRes.data);
-      } catch (err) {
-        console.error(err);
-      }
-    };
-
-    fetchDados();
+    axios
+      .get(
+        `${import.meta.env.VITE_BACKEND_KEY}/pagamentos/resumo-financeiro/${
+          clienteSelecionado.value
+        }`,
+      )
+      .then((res) => {
+        setPagamentosSortados(res.data.pagamentos);
+        setDebitosSortados(res.data.debitos);
+        setCreditoAtual(Number(res.data.credito));
+      })
+      .catch((err) => console.error(err));
   }, [clienteSelecionado]);
 
-  async function getImageDataUrl(src) {
-    return new Promise((resolve, reject) => {
-      const img = new Image();
-      img.src = src;
-      img.crossOrigin = "anonymous";
-      img.onload = () => {
-        const canvas = document.createElement("canvas");
-        canvas.width = img.width;
-        canvas.height = img.height;
-        const ctx = canvas.getContext("2d");
-        if (!ctx)
-          return reject(new Error("Não foi possível obter contexto do canvas"));
-        ctx.drawImage(img, 0, 0);
-        try {
-          const dataUrl = canvas.toDataURL("image/png");
-          resolve(dataUrl);
-        } catch (e) {
-          reject(e);
-        }
-      };
-      img.onerror = (e) =>
-        reject(new Error("Falha ao carregar a imagem: " + e));
-    });
-  }
-
+  // O PDF usa os dados que já estão na tela: não refaz as requisições.
   async function handleGerarRelatorioPDF() {
     try {
       if (!clienteSelecionado) {
@@ -166,33 +99,11 @@ export default function NotaFinanceiro() {
         return;
       }
 
-      const [pagRes, debRes, clienteRes, creditoRes] = await Promise.all([
-        axios.get(
-          `${import.meta.env.VITE_BACKEND_KEY}/pagamentos/pagamento-sortado/${
-            clienteSelecionado.value
-          }`,
-        ),
-        axios.get(
-          `${import.meta.env.VITE_BACKEND_KEY}/pagamentos/debito-sortado/${
-            clienteSelecionado.value
-          }`,
-        ),
-        axios.get(
-          `${import.meta.env.VITE_BACKEND_KEY}/cliente/cliente-solo/${
-            clienteSelecionado.value
-          }`,
-        ),
-        axios.get(
-          `${import.meta.env.VITE_BACKEND_KEY}/pagamentos/pegar-credito/${
-            clienteSelecionado.value
-          }`,
-        ),
+      const [{ jsPDF, autoTable }, imagemDataUrl] = await Promise.all([
+        carregarJsPDF(),
+        carregarCabecalho(),
       ]);
-
-      const dadosDoCliente = clienteRes.data;
-      const credito = creditoRes.data;
-
-      const imagemDataUrl = await getImageDataUrl(cabecalho);
+      const nomeCliente = clienteSelecionado.label;
       const doc = new jsPDF({ orientation: "landscape" });
       const pageWidth = doc.internal.pageSize.getWidth();
       let y = 10;
@@ -210,7 +121,7 @@ export default function NotaFinanceiro() {
       y += 10;
 
       doc.setFontSize(11).setFont(undefined, "normal");
-      doc.text(`Cliente: ${dadosDoCliente.nomeCliente}`, 10, y);
+      doc.text(`Cliente: ${nomeCliente}`, 10, y);
       const dataEmissao = new Date().toLocaleDateString("pt-BR");
       doc.text(`Data de emissão: ${dataEmissao}`, 10, y + 8);
       y += 20;
@@ -223,13 +134,11 @@ export default function NotaFinanceiro() {
       autoTable(doc, {
         startY: y + 5,
         head: [["ID", "Cliente", "Data Pagamento", "Valor Pago", "MetPag"]],
-        body: pagRes.data.map((p) => [
+        body: pagamentosSortados.map((p) => [
           p.id,
           p.nomeCliente,
-          p.dataPagamento.split("-").reverse().join("/"),
-          `R$ ${Number(p.valorPago).toLocaleString("pt-BR", {
-            minimumFractionDigits: 2,
-          })}`,
+          formatarData(p.dataPagamento),
+          `R$ ${formatarNumero(p.valorPago)}`,
           p.metodoPagamento,
         ]),
         styles: {
@@ -257,13 +166,11 @@ export default function NotaFinanceiro() {
       autoTable(doc, {
         startY: y + 5,
         head: [["ID Nota", "Cliente", "Data Emissão", "Valor Total"]],
-        body: debRes.data.map((d) => [
+        body: debitosSortados.map((d) => [
           d.id,
           d.nomeCliente,
-          d.dataEmissao.split("-").reverse().join("/"),
-          `R$ ${Number(d.valorTotal).toLocaleString("pt-BR", {
-            minimumFractionDigits: 2,
-          })}`,
+          formatarData(d.dataEmissao),
+          `R$ ${formatarNumero(d.valorTotal)}`,
         ]),
         styles: {
           fontSize: 9,
@@ -281,24 +188,18 @@ export default function NotaFinanceiro() {
         theme: "grid",
       });
       const yDebitos = doc.lastAutoTable.finalY;
+
       // Crédito/Débito
-      let creditoLabel = "Quitado";
-      if (credito > 0) {
+      if (creditoAtual > 0) {
         doc.setTextColor(0, 128, 0);
-        creditoLabel = `Crédito: R$ ${credito.toLocaleString("pt-BR", {
-          minimumFractionDigits: 2,
-        })}`;
-      } else if (credito < 0) {
+      } else if (creditoAtual < 0) {
         doc.setTextColor(255, 0, 0);
-        creditoLabel = `Débito: R$ ${Math.abs(credito).toLocaleString("pt-BR", {
-          minimumFractionDigits: 2,
-        })}`;
       }
       const posFinal = Math.max(yPagamentos, yDebitos);
       doc.setFont(undefined, "bold");
-      doc.text(creditoLabel, 10, posFinal + 20);
+      doc.text(textoCredito(creditoAtual), 10, posFinal + 20);
 
-      doc.save(`${dadosDoCliente.nomeCliente}-RELATORIO.pdf`);
+      doc.save(`${nomeCliente}-RELATORIO.pdf`);
     } catch (err) {
       console.error("Erro gerando PDF:", err);
       alert("Erro ao gerar relatório.");
@@ -312,7 +213,7 @@ export default function NotaFinanceiro() {
       <div className={styles.bordaVerde}>
         <Container>
           <Link to={"/notas"}>Clique para voltar a visualização de notas</Link>
-          <h1 style={{ color: "green" }}>Modo Financeiro</h1>
+          <h1 className={styles.titulo}>Modo Financeiro</h1>
           <div className={styles.selectBoxCliente}>
             <SelectBox
               options={clientes}
@@ -324,56 +225,32 @@ export default function NotaFinanceiro() {
           </div>
           {clienteSelecionado && (
             <div style={{ marginTop: 10, fontWeight: "bold" }}>
-              {creditoAtual === 0
-                ? "Quitado"
-                : creditoAtual > 0
-                  ? `Crédito: R$ ${creditoAtual.toLocaleString("pt-BR", {
-                      minimumFractionDigits: 2,
-                    })}`
-                  : `Débito: R$ ${Math.abs(creditoAtual).toLocaleString(
-                      "pt-BR",
-                      {
-                        minimumFractionDigits: 2,
-                      },
-                    )}`}
+              {textoCredito(creditoAtual)}
             </div>
           )}
 
-          <button
-            onClick={handleGerarRelatorioPDF}
-            style={{
-              padding: "8px 18px",
-              borderRadius: 6,
-              border: "1px solid #1976d2",
-              background: "#1976d2",
-              color: "#fff",
-              fontWeight: 500,
-              fontSize: "1.5rem",
-              cursor: "pointer",
-              marginLeft: 8,
-            }}
-          >
+          <button onClick={handleGerarRelatorioPDF} className={styles.botaoPdf}>
             <PiFilePdf />
           </button>
 
           {/* Duas tabelas lado a lado */}
           <div className={styles.divTabelas}>
             <div style={{ flex: 1 }}>
-              <h2 style={{ color: "Green" }}>Tabela Pagamentos</h2>
+              <h2 className={styles.tituloPagamentos}>Tabela Pagamentos</h2>
               <Tabela
                 className={styles.tabelaFinanceiro}
                 columns={columnsPagamentos}
                 rows={pagamentosSortados}
-                getRowId={(row) => row.id}
+                getRowId={getRowId}
               />
             </div>
             <div style={{ flex: 1 }}>
-              <h2 style={{ color: "red" }}>Tabela Débitos</h2>
+              <h2 className={styles.tituloDebitos}>Tabela Débitos</h2>
               <Tabela
                 className={styles.tabelaFinanceiro}
                 columns={columnsDebitos}
                 rows={debitosSortados}
-                getRowId={(row) => row.id}
+                getRowId={getRowId}
               />
             </div>
           </div>

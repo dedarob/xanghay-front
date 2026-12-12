@@ -31,7 +31,8 @@ const columnsPagamentos = [
     field: "valorPago",
     headerName: "Valor Pago",
     width: 130,
-    valueFormatter: (value) => formatarMoeda(value),
+    // Pagamentos antigos gravados sem valor aparecem marcados, em vez de uma célula vazia.
+    valueFormatter: (value) => formatarMoeda(value) || "sem valor",
   },
   { field: "metodoPagamento", headerName: "Metodo Pagamento", width: 100 },
 ];
@@ -66,7 +67,11 @@ export default function NotaFinanceiro() {
   const [clientes, setClientes] = useState([]);
   const [pagamentosSortados, setPagamentosSortados] = useState([]);
   const [debitosSortados, setDebitosSortados] = useState([]);
-  const [creditoAtual, setCreditoAtual] = useState(0);
+  // null = ainda não carregou (ou deu erro). Antes começava em 0, e 0 aparece como "Quitado":
+  // qualquer falha na requisição fazia o cliente parecer quitado.
+  const [creditoAtual, setCreditoAtual] = useState(null);
+  const [erro, setErro] = useState(null);
+  const [tentativa, setTentativa] = useState(0);
 
   useEffect(() => {
     buscarOpcoesClientes()
@@ -77,6 +82,13 @@ export default function NotaFinanceiro() {
   // Uma requisição (antes eram 3, que refaziam as mesmas consultas no backend).
   useEffect(() => {
     if (!clienteSelecionado) return;
+    let ignorar = false;
+    // Limpa o cliente anterior: sem isso, se a nova busca falhasse, ficavam na tela
+    // as tabelas e o saldo do cliente selecionado antes.
+    setPagamentosSortados([]);
+    setDebitosSortados([]);
+    setCreditoAtual(null);
+    setErro(null);
     axios
       .get(
         `${import.meta.env.VITE_BACKEND_KEY}/pagamentos/resumo-financeiro/${
@@ -84,18 +96,37 @@ export default function NotaFinanceiro() {
         }`,
       )
       .then((res) => {
+        if (ignorar) return;
         setPagamentosSortados(res.data.pagamentos);
         setDebitosSortados(res.data.debitos);
         setCreditoAtual(Number(res.data.credito));
       })
-      .catch((err) => console.error(err));
-  }, [clienteSelecionado]);
+      .catch((err) => {
+        if (ignorar) return;
+        console.error(err);
+        setErro(
+          "Não foi possível carregar o resumo financeiro deste cliente. Os valores abaixo não estão disponíveis.",
+        );
+      });
+    // Se o usuário trocar de cliente antes da resposta chegar, a resposta antiga é descartada.
+    return () => {
+      ignorar = true;
+    };
+  }, [clienteSelecionado, tentativa]);
+
+  const resumoCarregado = clienteSelecionado && !erro && creditoAtual !== null;
 
   // O PDF usa os dados que já estão na tela: não refaz as requisições.
   async function handleGerarRelatorioPDF() {
     try {
       if (!clienteSelecionado) {
         alert("Selecione um cliente antes de gerar o relatório.");
+        return;
+      }
+      if (!resumoCarregado) {
+        alert(
+          "Os dados deste cliente não foram carregados; o relatório não foi gerado.",
+        );
         return;
       }
 
@@ -138,7 +169,7 @@ export default function NotaFinanceiro() {
           p.id,
           p.nomeCliente,
           formatarData(p.dataPagamento),
-          `R$ ${formatarNumero(p.valorPago)}`,
+          p.valorPago == null ? "sem valor" : `R$ ${formatarNumero(p.valorPago)}`,
           p.metodoPagamento,
         ]),
         styles: {
@@ -223,7 +254,15 @@ export default function NotaFinanceiro() {
               placeholder="Clique para pesquisar o cliente"
             />
           </div>
-          {clienteSelecionado && (
+          {erro && (
+            <div className={styles.erro} role="alert">
+              <span>{erro}</span>
+              <button type="button" onClick={() => setTentativa((t) => t + 1)}>
+                Tentar de novo
+              </button>
+            </div>
+          )}
+          {resumoCarregado && (
             <div style={{ marginTop: 10, fontWeight: "bold" }}>
               {textoCredito(creditoAtual)}
             </div>

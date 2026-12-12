@@ -31,8 +31,14 @@ const metodosDePagamento = [
 
 export default function AddPagamentos() {
   const navigate = useNavigate();
-  const { handleSubmit, control } = useForm();
+  const {
+    handleSubmit,
+    control,
+    formState: { errors },
+  } = useForm();
   const [comboBox, setComboBox] = useState([]);
+  // Só chega aqui com cliente, data, método e valor preenchidos (regras nos campos abaixo):
+  // antes dava para salvar um pagamento vazio, que quebrava o Modo Financeiro do cliente.
   const onSubmit = (data) => {
     const confirmacao = window.confirm(
       "Tem certeza que deseja adicionar o pagamento?",
@@ -67,6 +73,7 @@ export default function AddPagamentos() {
       })
       .catch((error) => {
         console.error("Erro ao enviar pagamento:", error.message);
+        alert("Erro ao registrar o pagamento. Nada foi salvo.");
       });
   };
 
@@ -91,6 +98,7 @@ export default function AddPagamentos() {
             <Controller
               control={control}
               name={"cliente"}
+              rules={{ required: "Selecione o cliente" }}
               render={({ field }) => (
                 <SelectBox
                   options={comboBox}
@@ -103,6 +111,9 @@ export default function AddPagamentos() {
                 />
               )}
             />
+            {errors.cliente && (
+              <span className={styles.erroCampo}>{errors.cliente.message}</span>
+            )}
             <label htmlFor="">
               <FaInfo />
               Pagamento será aplicado as notas em aberto mais antigas do cliente
@@ -112,6 +123,7 @@ export default function AddPagamentos() {
               control={control}
               name="dataPagamento"
               defaultValue={new Date()}
+              rules={{ required: "Selecione a data do pagamento" }}
               render={({ field }) => (
                 <DatePicker
                   selected={field.value}
@@ -121,10 +133,16 @@ export default function AddPagamentos() {
                 />
               )}
             />
+            {errors.dataPagamento && (
+              <span className={styles.erroCampo}>
+                {errors.dataPagamento.message}
+              </span>
+            )}
             <label htmlFor="">Selecione o método de pagamento</label>
             <Controller
               control={control}
               name={"metodoDePagamentoSelect"}
+              rules={{ required: "Selecione o método de pagamento" }}
               render={({ field }) => (
                 <SelectBox
                   options={metodosDePagamento}
@@ -133,15 +151,24 @@ export default function AddPagamentos() {
                     field.onChange(selected);
                   }}
                   value={field.value}
-                  placeholder="Clique para pesquisar o cliente"
+                  placeholder="Clique para escolher o método"
                 />
               )}
             />
+            {errors.metodoDePagamentoSelect && (
+              <span className={styles.erroCampo}>
+                {errors.metodoDePagamentoSelect.message}
+              </span>
+            )}
             <div className={styles.acaoPagamentos}>
               <label htmlFor="">Valor do Pagamento</label>
               <Controller
                 control={control}
                 name={"vlrPagamento"}
+                rules={{
+                  validate: (valor) =>
+                    Number(valor) > 0 || "Informe o valor do pagamento",
+                }}
                 render={({ field }) => (
                   <DinheiroInput
                     value={field.value}
@@ -150,6 +177,11 @@ export default function AddPagamentos() {
                 )}
               />
             </div>
+            {errors.vlrPagamento && (
+              <span className={styles.erroCampo}>
+                {errors.vlrPagamento.message}
+              </span>
+            )}
             <button type="submit" className={styles.botaoSave}>
               <IoIosSave />
             </button>

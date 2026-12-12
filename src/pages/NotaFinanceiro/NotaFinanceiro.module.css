@@ -68,3 +68,28 @@
   border-color: var(--azul-escuro);
   box-shadow: var(--sombra-2);
 }
+
+/* Falha ao carregar o resumo: aparece no lugar do saldo (antes a tela mostrava "Quitado"). */
+.erro {
+  margin-top: 10px;
+  padding: 0.75rem 1rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  color: var(--vermelho-escuro);
+  background-color: var(--vermelho-claro);
+  border: 1px solid var(--vermelho);
+  border-radius: 8px;
+  font-weight: bold;
+}
+.erro button {
+  padding: 0.4rem 0.9rem;
+  color: #fff;
+  background-color: var(--vermelho);
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.erro button:hover {
+  background-color: var(--vermelho-escuro);
+}

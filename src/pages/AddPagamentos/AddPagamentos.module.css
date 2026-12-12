@@ -59,3 +59,10 @@
   background-color: var(--verde-escuro);
   box-shadow: var(--sombra-2);
 }
+
+/* Mensagem de campo obrigatório não preenchido */
+.erroCampo {
+  color: var(--vermelho-escuro);
+  font-size: 0.9rem;
+  font-weight: bold;
+}
